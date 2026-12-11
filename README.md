@@ -1,10 +1,14 @@
 # Supermarkt Tycoon
 
-A management game in a single self-contained HTML file: `supermarkt_tycoon.html`.
+A supermarket management game in a single self-contained HTML file: `index.html`.
 Opening it in a modern browser is all it takes, on a computer or a phone. No server, installation or internet connection needed.
-The game is available in Dutch and English (switch under Options). Nederlandse readme: `readme_supermarkt_tycoon.md`.
+The game is available in Dutch and English (switch under Options). Nederlandse readme: [README.nl.md](README.nl.md).
 
-**Current version: 3.7.0**
+**Current version: 3.7.1**
+
+## About this project
+
+This game was vibe-coded: designed, play-tested and directed by Rolf Kunst, with all code, graphics and translations written by Claude (Anthropic) in conversation. The code has been tested by playing and by automated tests, but not reviewed line by line by a human.
 
 ## How to play
 
@@ -37,12 +41,24 @@ The game is available in Dutch and English (switch under Options). Nederlandse r
 - Under Options you can export your progress to a `.json` file and import it again.
 - Storage keys: `supermarktTycoon.save`, `supermarktTycoon.save.backup`.
 
-## Arcade
+## Building from source
 
-When the game runs over http(s), a **← Arcade** button appears at the top left next to the title (and a link at the bottom of the Options panel) that leads back to `index.html`.
-Opened locally (file://) these are hidden. In the arcade the game is listed as `supermarkt_tycoon.html` in the `GAMES` list of `index.html`.
+`index.html` is generated; do not edit it by hand. The source lives in `src/` (data, game logic, rendering, sprites, user interface) and is written in Dutch. The English version is produced at build time: every text a player can see is looked up in `i18n/en.json` and replaced.
+
+```
+npm install          # once: installs acorn, the JavaScript parser used by the translation step
+python3 build.py index.html
+```
+
+- The build needs Python 3 and Node.js.
+- After changing or adding texts, run the build and open `i18n/missing.json`: it lists the texts that have no English translation yet. Add them to `i18n/en.json` (Dutch text → English text; `{0}`, `{1}` stand for values filled in by the game) and build again.
+- Short lowercase words that are also used as internal codes are translated through `i18n/words.json`.
 
 ## Changelog
+
+### 3.7.1 (2026-12-11)
+
+- Readme: a note on how the game was made, and an English readme.
 
 ### 3.7.0 (2026-12-11) – Dutch and English
 
@@ -189,8 +205,6 @@ A big round based on a few hours of play.
 
 ### 1.0.1 (2026-11-25)
 
-- **← Arcade** button at the top left of the screen, visible when the game runs over http(s).
-- Added to the arcade (`index.html`) with its own poster.
 - A more compact top bar, so the Start day button stays in view in a narrow window too (from 980 px). XP is now shown as a percentage in the bar; the exact figure is in the tooltip.
 
 ### 1.0.0 (2026-11-25)

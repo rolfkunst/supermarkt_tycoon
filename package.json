@@ -1,0 +1,12 @@
+{
+  "name": "supermarkt-tycoon",
+  "version": "3.7.1",
+  "private": true,
+  "description": "Supermarket management game in a single HTML file (Dutch and English).",
+  "scripts": {
+    "build": "python3 build.py index.html"
+  },
+  "devDependencies": {
+    "acorn": "^8.0.0"
+  }
+}

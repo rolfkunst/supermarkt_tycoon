@@ -26,8 +26,6 @@ h2,h3,p{margin:0}
 .brand .logo{font-size:26px;background:linear-gradient(160deg,#ff8a5c,#e8573f);width:42px;height:42px;border-radius:12px;display:grid;place-items:center;box-shadow:0 3px 0 #a53a28}
 .brand b{display:block;font-size:15px;letter-spacing:.2px}
 .brand small{color:#aab3d6;font-size:11.5px}
-#backLink{color:#fff;text-decoration:none;font-weight:700;font-size:12.5px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:6px 12px}
-#backLink:hover{background:var(--yellow);color:#3a2a00}
 .stat{display:flex;align-items:center;gap:7px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.08);border-radius:11px;padding:5px 10px 5px 8px;height:44px}
 .stat .ic{font-size:19px}
 .stat small{display:block;color:#aab3d6;font-size:10.5px;line-height:1.1}
@@ -260,7 +258,7 @@ ol.help li{margin:3px 0}
 .stat.lvl{min-width:132px}
 #hud>.spacer{flex:1 1 0;min-width:0}
 @media (max-width:1380px){.brand b{font-size:14px}.stat{padding:5px 8px 5px 6px}}
-@media (max-width:1300px){#panel{width:372px}.stat.lvl{min-width:120px}.brand>div{display:none}#backLink{font-size:0;padding:7px 11px}#backLink::before{content:'←';font-size:15px}}
+@media (max-width:1300px){#panel{width:372px}.stat.lvl{min-width:120px}.brand>div{display:none}}
 @media (max-width:1180px){.stat.cust{display:none}#hXpT{display:none}.stat.lvl{min-width:96px}#startBtn{padding:9px 13px;font-size:14px}.clock b{font-size:21px}#hud{gap:6px;padding:0 8px}}
 @media (max-width:1060px){.stat small{display:none}.stat.lvl small{display:block}.stat .ic{font-size:16px}#speed button{padding:6px 5px;min-width:24px}}
 @media (max-height:700px){#tools button span{font-size:18px}#tools button{font-size:9.5px;min-height:38px}}
@@ -284,7 +282,6 @@ ol.help li{margin:3px 0}
   .spacer{display:none}
   .brand{margin:0}.brand .logo,.brand b{display:none}.brand>div{display:block}
   .brand{order:9}.brand small{display:block;font-size:10px;line-height:1.1;white-space:nowrap}
-  #backLink{order:10}
   .clock small{max-width:74px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   #app[data-phase="prep"] #speed{display:none}
   .stat{height:32px;padding:2px 7px 2px 5px;gap:4px;border-radius:9px}
@@ -293,7 +290,6 @@ ol.help li{margin:3px 0}
   .clock b{font-size:17px}.clock small{font-size:9px}
   #speed{padding:2px;gap:1px}#speed button{min-width:26px;height:30px;padding:0 2px;font-size:10px}
   #startBtn{padding:7px 10px;font-size:13px}
-  #backLink{font-size:0;padding:6px 9px}#backLink::before{content:'←';font-size:14px}
   #tools{grid-column:1;grid-row:3;flex-direction:row;overflow-x:auto;overflow-y:hidden;gap:2px;padding:3px 4px calc(3px + env(safe-area-inset-bottom));scrollbar-width:none;border-top:2px solid #121831}
   #tools button{flex:0 0 54px;min-height:44px;font-size:9.5px;padding:3px 0 2px}
   #tools button span{font-size:19px}
@@ -347,7 +343,6 @@ ol.help li{margin:3px 0}
   <header id="hud">
     <div id="hudStats">
     <div class="brand"><span class="logo">🛒</span><div><b>Supermarkt Tycoon</b><small id="hDay"></small></div></div>
-    <a id="backLink" href="index.html" hidden data-tip="Terug naar de Speelhal. Je spel wordt eerst opgeslagen.">← Speelhal</a>
     <div class="stat money" data-tip="Je kasgeld. Bij Financiën zie je waar het heen gaat."><span class="ic">💶</span><div><small>Kas</small><b id="hCash"></b></div></div>
     <div class="stat lvl" data-tip="Winkelniveau. XP verdien je met omzet, tevreden klanten en missies. Elk niveau speelt nieuwe mogelijkheden vrij."><span class="ic">⭐</span><div><small>Niveau <b id="hLvl"></b> · <span id="hXpT"></span></small><div class="bar"><i id="hXp"></i></div></div></div>
     <div class="stat" data-tip="Reputatie (0–100): bepaalt hoeveel klanten je winkel trekt. Stijgt door tevreden klanten."><span class="ic">🏆</span><div><small>Reputatie</small><b id="hRep"></b></div></div>
@@ -405,7 +400,7 @@ ol.help li{margin:3px 0}
 // taal van deze bundel: de lader zet window.__ST_LANG voordat het spel start
 const LANG = (typeof window !== 'undefined' && window.__ST_LANG) || 'nl', NL = LANG === 'nl';
 const DEC = NL ? ',' : '.', THO = NL ? '.' : ',';        // decimaalteken en duizendtalscheiding
-const VERSION = '3.7.0';
+const VERSION = '3.7.1';
 const SAVE_KEY = 'supermarktTycoon.save';
 const SAVE_BACKUP_KEY = 'supermarktTycoon.save.backup';
 const SAVE_CORRUPT_KEY = 'supermarktTycoon.save.corrupt';
@@ -4145,7 +4140,7 @@ const PANELS = {
       h += `<p class="hint">${storageOk ? 'Het spel slaat automatisch op: elke minuut en aan het begin en einde van elke dag. Er wordt ook een reservekopie van de vorige dag bewaard.' : '⚠️ Deze browser staat opslaan niet toe. Gebruik Exporteren om je voortgang te bewaren.'}</p>`;
       h += `<h3>Zo werkt het</h3><ol class="help"><li><b>Voorbereiden</b> – de winkel is dicht. Bestel producten, vul schappen, bepaal prijzen en bouw. Klik daarna op <b>Start dag</b>.</li><li><b>Open</b> – klanten komen binnen met een boodschappenlijst, pakken producten uit de schappen en rekenen af bij een open kassa.</li><li><b>Bijvullen</b> – klik op een schap en kies <i>Bijvullen</i>, of neem vakvullers aan die het automatisch doen.</li><li><b>Bestellen</b> – leveringen komen op het laadperron (rechtsboven) en moeten eerst het magazijn in.</li><li><b>Einde dag</b> – je betaalt lonen, huur en energie. Verlopen producten worden weggegooid.</li><li><b>Aanklikken</b> – klik op een klant of medewerker voor alle details.</li><li><b>Winkeldieven</b> – een dief draagt een donkere capuchon én een zonnebril en loopt met een volle kar langs de kassa naar buiten. Klik hem aan en spreek hem aan vóór hij buiten is.</li><li><b>Formaten</b> – je begint als marktkraam en groeit in acht stappen naar hypermarkt. Elk formaat heeft een maximum aantal producten en medewerkers.</li><li><b>Groeien</b> – omzet en tevreden klanten leveren XP op. Hogere niveaus geven nieuwe producten, meubels en upgrades.</li></ol>`;
       h += `<h3>Besturing</h3><div class="kv sub"><span>Object, klant of medewerker bekijken / vlek opruimen</span><b>klik</b></div><div class="kv sub"><span>Beeld verschuiven</span><b>slepen</b></div><div class="kv sub"><span>In- en uitzoomen</span><b>muiswiel</b></div><div class="kv sub"><span>Pauze</span><b>spatie</b></div><div class="kv sub"><span>Snelheid</span><b>1 · 2 · 3</b></div><div class="kv sub"><span>Draaien tijdens bouwen</span><b>R</b></div><div class="kv sub"><span>Bouwen stoppen / deselecteren</span><b>Esc</b></div><div class="kv sub"><span>Geselecteerd object verkopen</span><b>Delete</b></div>`;
-      h += `<p class="hint ver">Supermarkt Tycoon v${VERSION}${/^https?:/.test(location.protocol) ? ' · <a href="index.html">← Terug naar de Speelhal</a>' : ''}</p>`;
+      h += `<p class="hint ver">Supermarkt Tycoon v${VERSION}</p>`;
       return h;
     }
   }
@@ -4662,7 +4657,6 @@ function frame(t) {
     newGame(); boot(false);
     if (res === 'corrupt') toast('Je opslag kon niet worden gelezen. Er is een nieuw spel gestart; de oude gegevens zijn apart bewaard.', 'bad');
   }
-  if (/^https?:$/.test(location.protocol)) $('#backLink').hidden = false;      // alleen tonen als het spel op een website staat
   window.__cam = () => cam;
   window.__ST = { get S() { return S; }, R, simulate, startDay, nextDay, endDay, ACTIONS, UI, placeOrder, orderAdvice, fillShelf, hireStaff, buyObj, canPlace, checkMissions, saveGame, serialize, migrate, addXp, accuse, spawnCustomer, selectAgent, countBlocked, adviceCart, sellObj, setSlot, carryBlocked, maxProducts, staffCap, hired, stockQty, whCap, whUse, queueTiles, __EXP: EXPANSIONS, ATLAS, xpNeed, objField, tileIdxOf, storeCapOf, cancelOrder, cancelFee, orderEta, buySpot, demandBoost, musicTick, capOf, upgradeShelf, basketMax, basketTier, sfx, isRain, SPR, __MISSIONS: MISSIONS, __P: P, __FURN: FURN, __UPG: UPG, __unlocked: unlocked, buyUpgrade, kassaOpen, rebuildGrid };
   requestAnimationFrame(t => { lastT = t; requestAnimationFrame(frame); });
@@ -4673,7 +4667,6 @@ function frame(t) {
   <header id="hud">
     <div id="hudStats">
     <div class="brand"><span class="logo">🛒</span><div><b>Supermarkt Tycoon</b><small id="hDay"></small></div></div>
-    <a id="backLink" href="index.html" hidden data-tip="Back to the Arcade. Your game is saved first.">← Arcade</a>
     <div class="stat money" data-tip="Your cash. Under Finance you can see where it goes."><span class="ic">💶</span><div><small>Cash</small><b id="hCash"></b></div></div>
     <div class="stat lvl" data-tip="Shop level. You earn XP with revenue, happy customers and missions. Every level unlocks new possibilities."><span class="ic">⭐</span><div><small>Level <b id="hLvl"></b> · <span id="hXpT"></span></small><div class="bar"><i id="hXp"></i></div></div></div>
     <div class="stat" data-tip="Reputation (0–100): determines how many customers your shop attracts. Rises with happy customers."><span class="ic">🏆</span><div><small>Reputation</small><b id="hRep"></b></div></div>
@@ -4731,7 +4724,7 @@ function frame(t) {
 // taal van deze bundel: de lader zet window.__ST_LANG voordat het spel start
 const LANG = (typeof window !== 'undefined' && window.__ST_LANG) || 'nl', NL = LANG === 'nl';
 const DEC = NL ? ',' : '.', THO = NL ? '.' : ',';        // decimaalteken en duizendtalscheiding
-const VERSION = '3.7.0';
+const VERSION = '3.7.1';
 const SAVE_KEY = 'supermarktTycoon.save';
 const SAVE_BACKUP_KEY = 'supermarktTycoon.save.backup';
 const SAVE_CORRUPT_KEY = 'supermarktTycoon.save.corrupt';
@@ -8471,7 +8464,7 @@ const PANELS = {
       h += `<p class="hint">${storageOk ? 'The game saves automatically: every minute and at the start and end of each day. A backup of the previous day is kept as well.' : '⚠️ This browser does not allow saving. Use Export to keep your progress.'}</p>`;
       h += `<h3>How it works</h3><ol class="help"><li><b>Preparing</b> – the shop is closed. Order products, fill shelves, set prices and build. Then click <b>Start day</b>.</li><li><b>Open</b> – customers come in with a shopping list, take products from the shelves and pay at an open checkout.</li><li><b>Restock</b> – click a shelf and choose <i>Restock</i>, or hire shelf stockers who do it automatically.</li><li><b>Order</b> – deliveries arrive on the loading dock (top right) and first have to go into the stockroom.</li><li><b>End of day</b> – you pay wages, rent and energy. Expired products are thrown away.</li><li><b>Clicking</b> – click a customer or employee for all the details.</li><li><b>Shoplifters</b> – a thief wears a dark hood and sunglasses and walks out past the checkout with a full basket. Click him and confront him before he is outside.</li><li><b>Formats</b> – you start as a market stall and grow in eight steps into a hypermarket. Each format has a maximum number of products and employees.</li><li><b>Growing</b> – revenue and happy customers earn XP. Higher levels unlock new products, fixtures and upgrades.</li></ol>`;
       h += `<h3>Controls</h3><div class="kv sub"><span>Inspect an object, customer or employee / clean up a spill</span><b>click</b></div><div class="kv sub"><span>Move the view</span><b>drag</b></div><div class="kv sub"><span>Zoom in and out</span><b>mouse wheel</b></div><div class="kv sub"><span>Break</span><b>space</b></div><div class="kv sub"><span>Speed</span><b>1 · 2 · 3</b></div><div class="kv sub"><span>Rotate while building</span><b>R</b></div><div class="kv sub"><span>Stop building / deselect</span><b>Esc</b></div><div class="kv sub"><span>Sell the selected object</span><b>Delete</b></div>`;
-      h += `<p class="hint ver">Supermarkt Tycoon v${VERSION}${/^https?:/.test(location.protocol) ? ' · <a href="index.html">← Back to the Arcade</a>' : ''}</p>`;
+      h += `<p class="hint ver">Supermarkt Tycoon v${VERSION}</p>`;
       return h;
     }
   }
@@ -8988,7 +8981,6 @@ function frame(t) {
     newGame(); boot(false);
     if (res === 'corrupt') toast('Your save could not be read. A new game has been started; the old data has been kept separately.', 'bad');
   }
-  if (/^https?:$/.test(location.protocol)) $('#backLink').hidden = false;      // alleen tonen als het spel op een website staat
   window.__cam = () => cam;
   window.__ST = { get S() { return S; }, R, simulate, startDay, nextDay, endDay, ACTIONS, UI, placeOrder, orderAdvice, fillShelf, hireStaff, buyObj, canPlace, checkMissions, saveGame, serialize, migrate, addXp, accuse, spawnCustomer, selectAgent, countBlocked, adviceCart, sellObj, setSlot, carryBlocked, maxProducts, staffCap, hired, stockQty, whCap, whUse, queueTiles, __EXP: EXPANSIONS, ATLAS, xpNeed, objField, tileIdxOf, storeCapOf, cancelOrder, cancelFee, orderEta, buySpot, demandBoost, musicTick, capOf, upgradeShelf, basketMax, basketTier, sfx, isRain, SPR, __MISSIONS: MISSIONS, __P: P, __FURN: FURN, __UPG: UPG, __unlocked: unlocked, buyUpgrade, kassaOpen, rebuildGrid };
   requestAnimationFrame(t => { lastT = t; requestAnimationFrame(frame); });

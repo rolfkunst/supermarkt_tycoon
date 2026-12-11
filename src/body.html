@@ -1,0 +1,43 @@
+<div id="app">
+  <header id="hud">
+    <div id="hudStats">
+    <div class="brand"><span class="logo">🛒</span><div><b>Supermarkt Tycoon</b><small id="hDay"></small></div></div>
+    <div class="stat money" data-tip="Je kasgeld. Bij Financiën zie je waar het heen gaat."><span class="ic">💶</span><div><small>Kas</small><b id="hCash"></b></div></div>
+    <div class="stat lvl" data-tip="Winkelniveau. XP verdien je met omzet, tevreden klanten en missies. Elk niveau speelt nieuwe mogelijkheden vrij."><span class="ic">⭐</span><div><small>Niveau <b id="hLvl"></b> · <span id="hXpT"></span></small><div class="bar"><i id="hXp"></i></div></div></div>
+    <div class="stat" data-tip="Reputatie (0–100): bepaalt hoeveel klanten je winkel trekt. Stijgt door tevreden klanten."><span class="ic">🏆</span><div><small>Reputatie</small><b id="hRep"></b></div></div>
+    <div class="stat" data-tip="Gemiddelde tevredenheid van je laatste klanten."><span class="ic">😊</span><div><small>Tevreden</small><b id="hSat"></b></div></div>
+    <div class="stat cust" data-tip="Klanten nu in de winkel · vandaag geholpen"><span class="ic">👥</span><div><small>Nu · geholpen</small><b id="hCust"></b></div></div>
+    <div id="hEvents"></div>
+    </div>
+    <div class="spacer"></div>
+    <div id="hudCtl">
+    <div class="clock"><b id="hTime"></b><small id="hPhase"></small></div>
+    <div id="speed"><button data-act="pause" data-arg="p" data-tip="Pauze (spatie)">⏸</button><button data-act="speed" data-arg="1" data-tip="Normale snelheid (1)">▶</button><button data-act="speed" data-arg="2" data-tip="Dubbele snelheid (2)">▶▶</button><button data-act="speed" data-arg="3" data-tip="Drie keer zo snel (3)">▶▶▶</button></div>
+    <button id="startBtn" class="btn primary big" data-act="startDay" data-tip="Open de winkel. Personeel begint om 07:00, klanten komen vanaf 08:00.">▶ Start dag</button>
+    </div>
+  </header>
+  <nav id="tools">
+    <button data-act="panel" data-arg="build" data-tip="Schappen, kassa's en decoratie plaatsen (B)"><span>🔨</span>Bouwen</button>
+    <button data-act="panel" data-arg="assort" data-tip="Prijzen en assortiment"><span>🏷️</span>Prijzen</button>
+    <button data-act="panel" data-arg="order" data-tip="Producten bestellen bij leveranciers"><span>🚚</span>Bestellen<i class="badge" style="display:none"></i></button>
+    <button data-act="panel" data-arg="staff" data-tip="Personeel aannemen en aansturen"><span>👥</span>Personeel<i class="badge" style="display:none"></i></button>
+    <button data-act="panel" data-arg="finance" data-tip="Omzet, kosten, winst en leningen"><span>💶</span>Financiën</button>
+    <button data-act="panel" data-arg="store" data-tip="Uitbreiden, upgrades, leveranciers en openingstijden"><span>🏬</span>Winkel</button>
+    <button data-act="panel" data-arg="marketing" data-tip="Reclame en kortingsacties"><span>📣</span>Marketing</button>
+    <button data-act="panel" data-arg="missions" data-tip="Opdrachten en beloningen"><span>🎯</span>Missies</button>
+    <button data-act="panel" data-arg="news" data-tip="Gebeurtenissen, klantfeedback en logboek"><span>📰</span>Nieuws</button>
+    <button data-act="panel" data-arg="options" data-tip="Opslaan, hulp en instellingen"><span>⚙️</span>Opties</button>
+  </nav>
+  <main id="stage">
+    <canvas id="cv"></canvas>
+    <div id="buildHint" hidden></div>
+    <div id="buildBar"><span id="buildBarT"></span><button data-act="buildRot">⟳ Draai</button><button class="ok" data-act="buildOk">✔ Plaats</button><button data-act="buildStop">✖ Klaar</button></div>
+    <div id="toasts"></div>
+  </main>
+  <aside id="panel" class="closed">
+    <div id="panelHead"><h2 id="panelTitle"></h2><span><button id="sheetBtn" data-act="sheet">⇕</button> <button data-act="closePanel" data-tip="Sluiten (Esc)">✕</button></span></div>
+    <div id="panelBody"></div>
+  </aside>
+</div>
+<div id="modal" hidden></div>
+<div id="tip"></div>
