@@ -12,7 +12,7 @@ function popMult(p) {
   let m = 1;
   const se = season();
   if (p.season !== undefined) m *= (p.season === se ? 1.15 : 0.1);
-  if (p.sz && p.sz[se]) m *= p.sz[se];
+  m *= seasonF(p, se);
   for (const e of S.events) {
     if (e.id === 'hype' && e.pid === p.id) m *= 3;
     if (e.id === 'hitte') { if (p.cat === 'drank') m *= 2; if (p.id === 'ijs') m *= 2.5; }
@@ -78,9 +78,9 @@ function convertShelves(s) {        // opslag van vóór versie 3: elk schap bev
 }
 // blikvangers, spots en seizoensdecoratie laten een product beter verkopen
 function demandBoost() {
-  const pr = {}, sp = {}; let seas = false;
+  const pr = {}, sp = {}, se = season(); let seas = false;
   for (const o of S.objs) { if (o.type === 'promo' && o.pid) pr[o.pid] = 1; else if (o.type === 'seizoen') seas = true; if (o.spot && o.slots && o.slots[0].pid) sp[o.slots[0].pid] = 1; }
-  return p => (pr[p.id] ? 1.35 : 1) * (sp[p.id] ? 1.2 : 1) * (seas && p.season !== undefined ? 1.3 : 1);
+  return p => (pr[p.id] ? 1.35 : 1) * (sp[p.id] ? 1.2 : 1) * (!seas ? 1 : p.season !== undefined ? 1.3 : seasonF(p, se) > 1 ? 1.15 : 1);
 }
 function makeList(n, pref) {
   const car = carriedSet(), pool = [], wishes = [], boost = demandBoost(); let tot = 0, wtot = 0, nUn = 0, nCar = 0;
@@ -466,7 +466,8 @@ function updCustomer(c, dt) {
     }
   }
 }
-const isRain = () => !!S && S.events.some(e => e.id === 'regen');
+const isRain = () => !!S && S.events.some(e => e.id === 'regen' || e.id === 'sneeuw');      // nat weer: regen of sneeuw
+const isSnow = () => !!S && S.events.some(e => e.id === 'sneeuw');
 function addSpill(x, y, k) {
   if (tileKind(x, y) !== 'floor' || R.occ[y * gw() + x]) return;
   if (S.spills.length > 60 || S.spills.some(s => s.x === x && s.y === y)) return;
@@ -906,6 +907,8 @@ function orderAdvice(pid) {
   const next = S.phase !== 'prep', evs = next ? (S.nextEvents || []) : S.events;
   let pm = 1; for (const e of evs) { if (e.id === 'hype' && e.pid === pid) pm *= 2.5; if (e.id === 'hitte' && (p.cat === 'drank' || pid === 'ijs')) pm *= 1.8; }
   if (p.season !== undefined && p.season !== season(next ? S.day + 1 : S.day)) pm *= 0.2;
+  const td = next ? S.day + 1 : S.day;      // de dag waarvoor je bestelt; begint dan een ander seizoen, dan schuift de vraag mee
+  if (td > 1 && season(td) !== season(td - 1)) pm *= seasonF(p, season(td)) / seasonF(p, season(td - 1));
   sales *= pm * demandFactor() / 0.95;
   let target = (p.life && p.life <= 3) ? sales * 1.45 : sales * 1.7;
   target = Math.max(target, cap * 0.7);
@@ -981,7 +984,7 @@ function rollEvents(day) {
   const out = [];
   if (day < 3) return out;
   const se = season(day), hasCool = S.objs.some(o => FURN[o.type].disp === 'koel' || FURN[o.type].disp === 'vries');
-  const defs = [['hype', 10], ['buurt', 8], ['feestdag', 5], ['hitte', se <= 1 ? 6 : 0], ['regen', 10], ['concurrent', 6],
+  const defs = [['hype', 10], ['buurt', 8], ['feestdag', 5], ['hitte', se === 1 ? 8 : se === 0 ? 2 : 0], ['regen', se === 3 ? 3 : se === 2 ? 13 : se === 1 ? 7 : 10], ['sneeuw', se === 3 ? 9 : 0], ['concurrent', 6],
     ['storing', hasCool ? (S.upgrades.eco ? 5 : 10) : 0], ['ziek', hired() > 1 ? 8 : 0], ['controle', 8], ['terugroep', 5], ['stroom', 5], ['lekkage', 7], ['vertraging', 6]];
   let n = Math.random() < 0.62 ? 1 : 0;
   if (n && day > 6 && Math.random() < 0.2) n = 2;
@@ -991,7 +994,7 @@ function rollEvents(day) {
     for (const d of pool) { x -= d[1]; if (x <= 0) { id = d[0]; break; } }
     const e = { id };
     if (id === 'hype') { const c = P.filter(p => unlocked(p) && p.season === undefined); e.pid = pick(c).id; }
-    if (id === 'buurt') e.vis = 1.25; if (id === 'feestdag') e.vis = 1.45; if (id === 'regen') e.vis = 0.75; if (id === 'concurrent') e.vis = 0.82; if (id === 'hitte') e.vis = 1.05;
+    if (id === 'buurt') e.vis = 1.25; if (id === 'feestdag') e.vis = 1.45; if (id === 'regen' || id === 'sneeuw') e.vis = 0.75; if (id === 'concurrent') e.vis = 0.82; if (id === 'hitte') e.vis = 1.05;
     if (id === 'storing') e.time = Math.round(rnd(9.5, 16) * 60);
     if (id === 'controle') e.time = Math.round(rnd(10, 17) * 60);
     if (id === 'terugroep') { e.time = Math.round(rnd(9, 15) * 60); const c = P.filter(p => unlocked(p)); const have = c.filter(p => stockQty(p.id) + shelfQty(p.id) > 0); e.pid = pick(have.length ? have : c).id; }
@@ -1193,7 +1196,10 @@ function nextDay() {
   applyDayStartEvents();
   const wd = weekday();
   if (wd === 5) logMsg('🛍️', 'Drukke zaterdag: reken op ruim een kwart meer klanten dan gemiddeld.', 'good');
-  if ((S.day - 1) % 7 === 0 && S.day > 1) logMsg(SEASONS[season()].icon, 'Het is nu ' + SEASONS[season()].n.toLowerCase() + '. Let op de seizoensproducten!', 'info');
+  if ((S.day - 1) % SEASON_DAYS === 0 && S.day > 1) {
+    const up = seasonMovers(season(), 1).slice(0, 5).map(p => p.name).join(', ');
+    logMsg(SEASONS[season()].icon, 'Het is nu ' + SEASONS[season()].n.toLowerCase() + '.' + (up ? ' Nu extra gevraagd: ' + up + '.' : ' Let op de seizoensproducten!'), 'info');
+  }
   saveGame(); FX.dirty();
 }
 

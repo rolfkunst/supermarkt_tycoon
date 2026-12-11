@@ -13,7 +13,7 @@
 // taal van deze bundel: de lader zet window.__ST_LANG voordat het spel start
 const LANG = (typeof window !== 'undefined' && window.__ST_LANG) || 'nl', NL = LANG === 'nl';
 const DEC = NL ? ',' : '.', THO = NL ? '.' : ',';        // decimaalteken en duizendtalscheiding
-const VERSION = '3.7.1';
+const VERSION = '3.8.0';
 const SAVE_KEY = 'supermarktTycoon.save';
 const SAVE_BACKUP_KEY = 'supermarktTycoon.save.backup';
 const SAVE_CORRUPT_KEY = 'supermarktTycoon.save.corrupt';
@@ -52,6 +52,7 @@ const WEEK = [
 const SEASONS = [
   { n: 'Lente', icon: '🌷' }, { n: 'Zomer', icon: '☀️' }, { n: 'Herfst', icon: '🍂' }, { n: 'Winter', icon: '❄️' }
 ];
+const SEASON_DAYS = 7;
 
 const CATS = {
   agf:     { name: 'Groente & fruit', icon: '🥕', lvl: 1, color: '#5fb548' },
@@ -117,7 +118,7 @@ prod('worst', 'Rookworst', '🌭', 'vlees', 1.40, 2.99, 10, 0.55, 'koel', '#a848
 prod('beleg', 'Vleeswaren', '🥓', 'vlees', 1.10, 2.39, 7, 0.60, 'koel', '#e07a6a');
 // Diepvries
 prod('pizza', 'Diepvriespizza', '🍕', 'vries', 1.30, 2.89, 0, 0.80, 'vries', '#e9853a');
-prod('ijs', 'Roomijs', '🍦', 'vries', 1.50, 3.39, 0, 0.62, 'vries', '#f7e3c4', { sz: { 1: 1.8, 3: 0.5 } });
+prod('ijs', 'Roomijs', '🍦', 'vries', 1.50, 3.39, 0, 0.62, 'vries', '#f7e3c4');
 prod('friet', 'Diepvriesfriet', '🍟', 'vries', 0.90, 1.99, 0, 0.70, 'vries', '#f0c544');
 prod('vriesgroente', 'Diepvriesgroente', '🥦', 'vries', 0.80, 1.79, 0, 0.45, 'vries', '#4fa860');
 prod('vissticks', 'Vissticks', '🐟', 'vries', 1.60, 3.39, 0, 0.50, 'vries', '#6aa6d6');
@@ -135,6 +136,20 @@ prod('pompoen', 'Pompoen', '🎃', 'seizoen', 1.00, 2.49, 12, 0.75, 'schap', '#e
 prod('pepernoot', 'Pepernoten', '🍘', 'seizoen', 0.70, 1.79, 0, 0.90, 'schap', '#b7793b', { season: 2 });
 prod('kerststol', 'Kerststol', '🎄', 'seizoen', 1.80, 4.29, 8, 0.85, 'schap', '#2f9d58', { season: 3 });
 prod('gluhwein', 'Glühwein', '🍷', 'seizoen', 1.70, 3.99, 0, 0.75, 'schap', '#a3243b', { season: 3 });
+
+/* Seizoensgevoeligheid van het gewone assortiment: factor op de vraag per seizoen (0 lente, 1 zomer, 2 herfst, 3 winter).
+   Een product dat hier niet staat, of een seizoen dat ontbreekt, loopt gewoon (factor 1). */
+const SEASON_SZ = {
+  appel: { 2: 1.35 }, tomaat: { 1: 1.35, 3: 0.8 }, sla: { 0: 1.25, 1: 1.4, 3: 0.7 }, aardappel: { 1: 0.85, 2: 1.2, 3: 1.35 }, wortel: { 2: 1.2, 3: 1.3 },
+  taart: { 2: 1.3, 3: 1.2 },
+  water: { 1: 1.5, 3: 0.8 }, cola: { 1: 1.3 }, sap: { 0: 1.15, 1: 1.2 }, koffie: { 2: 1.15, 3: 1.25 }, thee: { 1: 0.7, 2: 1.3, 3: 1.5 }, bier: { 0: 1.1, 1: 1.45 },
+  boter: { 2: 1.1, 3: 1.25 }, yoghurt: { 0: 1.15, 1: 1.25 }, ei: { 0: 1.5 }, vla: { 3: 1.15 },
+  chips: { 1: 1.25 }, choco: { 1: 0.8, 2: 1.2, 3: 1.4 }, koek: { 2: 1.15, 3: 1.25 },
+  kip: { 1: 1.3 }, worst: { 1: 0.6, 2: 1.3, 3: 1.6 },
+  ijs: { 0: 1.15, 1: 1.8, 3: 0.5 }, friet: { 1: 1.15 }, vriesgroente: { 3: 1.25 },
+  deo: { 1: 1.4 }
+};
+for (const id in SEASON_SZ) PROD[id].sz = SEASON_SZ[id];
 
 const DISP_NAME = { schap: 'Schap droge waren', drank: 'Drankenschap', kraam: 'Groente- en fruitkrat', brood: 'Broodschap', koel: 'Koeling', vries: 'Vrieskist' };
 const SHELF_BY_DISP = { schap: 'schap_s', drank: 'drankrek', kraam: 'kist', brood: 'broodmand', koel: 'koeling_s', vries: 'vriezer_s' };
@@ -171,7 +186,7 @@ const FURN = {
   lamp:      { name: 'Sfeerverlichting', w: 1, h: 1, cost: 110, kind: 'deco', appeal: 2.5, walk: true, zone: 'floor', lvl: 4, energy: 0.8, grp: 'deco', desc: 'Hanglamp: sfeer +2,5. Klanten kunnen eronderdoor lopen.' },
   bord:      { name: 'Reclamebord', w: 1, h: 1, cost: 150, kind: 'deco', appeal: 3, zone: 'floor', lvl: 4, grp: 'deco', desc: 'Sfeer +3.' },
   promo:     { name: 'Reuzenproduct', w: 1, h: 1, cost: 350, kind: 'deco', appeal: 2, zone: 'floor', lvl: 3, grp: 'deco', desc: 'Een reusachtige banaan, kaas of fles als blikvanger. Klik erop en kies het product: dat verkoopt 35% beter. Sfeer +2.' },
-  seizoen:   { name: 'Seizoensdecoratie', w: 1, h: 1, cost: 260, kind: 'deco', appeal: 3, zone: 'floor', lvl: 3, grp: 'deco', desc: 'Verandert mee met het seizoen: paastakken, strandparasol, pompoenen of een kerstboom. Seizoensproducten verkopen 30% beter. Sfeer +3.' }
+  seizoen:   { name: 'Seizoensdecoratie', w: 1, h: 1, cost: 260, kind: 'deco', appeal: 3, zone: 'floor', lvl: 3, grp: 'deco', desc: 'Verandert mee met het seizoen: paastakken, strandparasol, pompoenen of een kerstboom. Seizoensproducten verkopen 30% beter, en gewone producten die in dit seizoen goed lopen 15% beter. Sfeer +3.' }
 };
 const FURN_GROUPS = [
   { id: 'winkel', name: 'Schappen, kratten & koelingen' },
@@ -302,6 +317,7 @@ const EVDEF = {
   feestdag:   { name: 'Feestdag', icon: '🎊', fc: true, good: true, desc: () => 'Iedereen doet extra boodschappen: 45% meer bezoekers.' },
   hitte:      { name: 'Hittegolf', icon: '🌡️', fc: true, good: true, desc: () => 'Dranken verkopen 2× zo goed, ijs zelfs 2,5×.' },
   regen:      { name: 'Regendag', icon: '🌧️', fc: true, desc: () => 'Slecht weer: 25% minder bezoekers, en met al die natte schoenen wordt de vloer veel sneller vies.' },
+  sneeuw:     { name: 'Sneeuwdag', icon: '🌨️', fc: true, desc: () => 'Het sneeuwt: 25% minder bezoekers, en met al die natte schoenen wordt de vloer veel sneller vies.' },
   concurrent: { name: 'Actie bij de concurrent', icon: '🏪', fc: true, desc: () => 'De concurrent stunt met prijzen: 18% minder bezoekers.' },
   vertraging: { name: 'Leverancier vertraagd', icon: '🚛', desc: () => 'Standaardleveringen komen vandaag 3 uur later.' },
   ziek:       { name: 'Ziekmelding', icon: '🤒', desc: e => `${e.who} heeft zich ziek gemeld en werkt vandaag niet.` },

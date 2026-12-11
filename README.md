@@ -4,7 +4,7 @@ A supermarket management game in a single self-contained HTML file: `index.html`
 Opening it in a modern browser is all it takes, on a computer or a phone. No server, installation or internet connection needed.
 The game is available in Dutch and English (switch under Options). Nederlandse readme: [README.nl.md](README.nl.md).
 
-**Current version: 3.7.1**
+**Current version: 3.8.0**
 
 ## About this project
 
@@ -17,6 +17,7 @@ This game was vibe-coded: designed, play-tested and directed by Rolf Kunst, with
 3. Click a shelf to restock it or swap its product. Click a spill to clean it up.
 4. At the end of the day you pay wages, rent and energy and see the daily summary.
 5. Revenue and happy customers earn XP. Higher levels unlock new products, fixtures, upgrades and shop space.
+6. The season changes every week. You can tell by the grass and the trees, and customers then ask for different products: ice cream and soft drinks in summer, tea and smoked sausage in winter. **News** shows what is selling well right now.
 
 ## Controls
 
@@ -55,6 +56,21 @@ python3 build.py index.html
 - Short lowercase words that are also used as internal codes are translated through `i18n/words.json`.
 
 ## Changelog
+
+### 3.8.0 (2026-12-11) – Seasons
+
+- **Seasons are now visible.** Each season lasts a week (spring, summer, autumn, winter; it starts again after 28 days).
+  - Spring: fresh grass with daisies, trees in blossom.
+  - Summer: full green foliage.
+  - Autumn: orange, red and yellow trees, leaves on the grass and the pavement, falling leaves.
+  - Winter: snow on the grass, the shrubs and the pavement; bare trees with snow on the branches. Fir trees stay green.
+- **Trees around the shop**: broadleaf trees, birches and firs beside and behind the shop and across the street. They move along when the shop grows.
+- **Regular products sell differently per season.** Examples: ice cream +80% in summer and −50% in winter, spring water +50% and beer +45% in summer, tea +50% and smoked sausage +60% in winter, eggs +50% in spring, apples +35% in autumn. Customers do not buy more in total: the mix of products shifts.
+- A small label behind the product name in **Prices** (Range & prices) and **Order** shows when a product sells better or worse this season (for example ☀️ +45%).
+- **News** shows what is in more and less demand this season, and announces the next season two days ahead. The day summary mentions the change as well.
+- The **order advice** takes a season that starts tomorrow into account.
+- **Weather per season**: a heatwave mostly comes in summer, rain mostly in autumn. In winter **snow** falls instead of rain (Snowy day): fewer visitors and a dirty floor, just like rain.
+- **Seasonal decoration**: now also helps regular products that do well in the season (+15%); true seasonal products stay at +30%.
 
 ### 3.7.1 (2026-12-11)
 

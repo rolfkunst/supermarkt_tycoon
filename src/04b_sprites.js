@@ -365,6 +365,72 @@ function sprPreload() {        // zodat de plaatjes klaarstaan voordat ze nodig 
   for (const p of P) itemSprite(p);
   kassaSprite(1, 2, 0, 0, 0, 1, true); kassaSelfSprite(1, 1, true);
   for (const t in DECO_SPR) for (const se of (t === 'seizoen' ? [0, 1, 2, 3] : [0])) decoSprite(t, se);
+  for (let se = 0; se < 4; se++) for (let k = 0; k < 3; k++) treeSprite(k, se);
+}
+
+/* ---------- bomen buiten: 3 soorten (loofboom, berk, spar) × 4 seizoenen ---------- */
+const TREE_BASE = 119.5 / 128;      // hoogte van de voet van de stam in het plaatje
+function treeSVG(kind, se) {
+  const O = SPR_O, rs = i => seeded(i * 3.7 + kind * 31 + se * 17 + 5);
+  let b = `<ellipse cx="48" cy="119.5" rx="${kind === 0 ? 30 : 23}" ry="6.6" fill="rgba(25,35,55,.2)"/>`;
+  // bladerdak: eerst één doorlopende omtrek om alle bollen, daarna de kleurvlakken (donker onder, licht boven)
+  const crown = (L, col) => `<g opacity=".5">${L.map(q => `<circle cx="${q[0]}" cy="${q[1]}" r="${q[2] + 1.15}" fill="#241f38"/>`).join('')}</g>` + L.map((q, i) => `<circle cx="${q[0]}" cy="${q[1]}" r="${q[2]}" fill="${col(q[3], i)}"/>`).join('');
+  const dots = (L, n, cols, r0, r1) => { let o = ''; for (let i = 0; i < n; i++) { const q = L[Math.floor(rs(i) * L.length)], a = rs(i + 40) * 6.283, d = Math.sqrt(rs(i + 80)) * q[2] * 0.78; o += `<circle cx="${(q[0] + Math.cos(a) * d).toFixed(1)}" cy="${(q[1] + Math.sin(a) * d).toFixed(1)}" r="${(r0 + rs(i + 120) * (r1 - r0)).toFixed(1)}" fill="${cols[i % cols.length]}"/>`; } return o; };
+  const limbs = (L, col) => `<g fill="none" stroke-linecap="round"><g stroke="#241f38" opacity=".5">${L.map(q => `<path d="${q[0]}" stroke-width="${q[1] + 2.2}"/>`).join('')}</g><g stroke="${col}">${L.map(q => `<path d="${q[0]}" stroke-width="${q[1]}"/>`).join('')}</g><g stroke="#fff" transform="translate(0 -1.3)">${L.map((q, i) => `<path d="${q[0]}" stroke-width="${Math.max(1.1, q[1] * 0.5)}" stroke-dasharray="${5 + i % 3 * 2} ${3 + i % 2 * 2}"/>`).join('')}</g></g>`;
+  const mound = `<ellipse cx="48" cy="119" rx="19" ry="5" fill="#fff"/><ellipse cx="48" cy="120.4" rx="15" ry="2.6" fill="#c7d6e8" opacity=".55"/>`;
+  const AUT = [['#fbdc63', '#f6c247'], ['#ee9a33', '#e27d2d', '#f2b03c', '#d95f2c'], ['#d2622b', '#bd4a29', '#c9772c']];
+  if (kind === 2) {        // spar: blijft het hele jaar groen
+    const T = ['M48 6L68 46Q62 43 57 48Q52 44 48 49Q44 44 39 48Q34 43 28 46Z', 'M48 28L78 76Q71 73 65 78Q57 73 48 79Q39 73 31 78Q25 73 18 76Z', 'M48 50L87 103Q79 100 72 105Q64 100 56 106Q48 101 40 106Q32 100 24 105Q17 100 9 103Z'];
+    const cols = se === 3 ? ['#3f9f68', '#2f8757', '#237148'] : se === 2 ? ['#44a769', '#338f58', '#277749'] : se === 0 ? ['#63cc83', '#48b26c', '#35975a'] : ['#4dba72', '#38a05f', '#2a854d'];
+    b += `<clipPath id="rh"><rect x="48" y="0" width="48" height="128"/></clipPath>`;
+    b += `<rect x="44.4" y="103" width="7.2" height="16.5" rx="1.6" fill="#7a5a3a"${O}/>`;
+    for (let i = 2; i >= 0; i--) {
+      b += `<path d="${T[i]}" fill="${cols[i]}"${O}/><path d="${T[i]}" fill="#000" opacity=".11" clip-path="url(#rh)"/>`;
+      if (se === 3 && i > 0) b += `<path d="${T[i - 1]}" fill="#fff" transform="translate(${48 * 0.07} 6.5) scale(.93 1)"/>`;      // sneeuw die onder de tak erboven uitkomt
+    }
+    if (se === 3) b += `<path d="M48 6L59 28Q54 25 51 29Q48 25.5 45 29Q42 25 37 28Z" fill="#fff"/>` + [13, 26, 40, 56, 70, 83].map(x => `<ellipse cx="${x}" cy="102" rx="4.4" ry="2.2" fill="#fff"/>`).join('') + mound.replace('rx="19"', 'rx="15"');
+    return svgWrap(240, 320, '0 0 96 128', b);
+  }
+  const oak = kind === 0;
+  const L = oak ? [[48, 72, 23, 2], [26, 63, 18, 2], [70, 63, 18, 2], [48, 49, 27, 1], [30, 43, 18, 1], [66, 42, 18, 1], [50, 29, 17, 1], [41, 33, 15, 0], [27, 52, 9, 0], [58, 50, 8, 0]]
+    : [[48, 70, 15, 2], [36, 60, 11.5, 2], [60, 60, 11.5, 2], [48, 51, 17, 1], [39, 41, 12.5, 1], [58, 40, 12.5, 1], [48, 27, 12, 1], [44, 34, 9.5, 0], [40, 55, 6, 0]];
+  const trunk = oak ? `<path d="M42.3 119.5q2.8-13 1.6-34h8.2q-1.2 21 1.6 34q-5.7 2.2-11.4 0z" fill="#8a6240"${O}/><path d="M49.2 86h2.9q-1.2 21 1.6 33.5l-3.2.9q-2.2-16-1.3-34.4z" fill="#000" opacity=".15"/>`
+    : `<path d="M45 119.5q1.5-${se === 3 ? 52 : 38} ${se === 3 ? '2.2-104h1.6q.7 52 2.2 104' : '1-79h4q-.5 41 1 79'}q-3 1.6-6 0z" fill="#f4f2ec"${O}/><path d="M45.7 108h2.7M48.7 97h2.3M45.9 86h2.3M48.8 75h1.9M46.2 64h2${se === 3 ? 'M48.4 52h1.6M46.8 41h1.6M48.2 30h1.2' : ''}" stroke="#4a4038" stroke-width="1.5" stroke-linecap="round"/>`;
+  if (se === 3) {        // kaal, met sneeuw op de takken
+    const B = oak ? [['M48 92Q46 70 31 50', 5], ['M48 92Q51 68 66 47', 5], ['M48 88Q48.6 58 48 24', 4.4], ['M39 66Q30 63 19 64', 2.8], ['M35 57Q33 46 26 36', 2.8], ['M58 62Q67 59 78 61', 2.8], ['M62 53Q65 42 72 33', 2.8], ['M48 52Q41 43 39 30', 2.6], ['M48.4 44Q55 36 57 22', 2.6], ['M31 50Q24 47 15 49', 2.2], ['M66 47Q73 43 82 44', 2.2], ['M48 24L46 11', 2], ['M39 30L35 19', 1.8], ['M57 22L61 12', 1.8], ['M26 36L20 29', 1.6], ['M72 33L78 26', 1.6]]
+      : [['M47 84Q40 76 33 62', 2.4], ['M49 72Q57 64 63 50', 2.4], ['M47 60Q41 52 36 40', 2.2], ['M49 48Q55 41 59 29', 2.2], ['M48 36Q44 30 41 21', 1.9], ['M48.5 29Q52 23 54 15', 1.8], ['M38 70Q33 68 27 69', 1.5], ['M59 58Q64 56 70 57', 1.5], ['M40 49Q35 46 30 46', 1.4], ['M56 37Q61 34 66 35', 1.4]];
+    b += (oak ? limbs(B, '#7a5a3c') + trunk : trunk + limbs(B, '#5d4d42')) + mound;
+    return svgWrap(240, 320, '0 0 96 128', b);
+  }
+  const P3 = oak ? [['#bfeb97', '#9bd974', '#7cc25c'], ['#84d374', '#57b45a', '#3f9849']][se] : [['#def39e', '#c2e67a', '#a0d05e'], ['#abde78', '#84c85e', '#66af4f']][se];
+  const col = se === 2 ? (t, i) => (oak ? AUT[t] : [['#fdea7a', '#fbe062'], ['#f7d245', '#f1c233', '#f9da58'], ['#e4ab2c', '#d99a26']][t])[(i * 2 + t) % (oak ? AUT[t].length : [2, 3, 2][t])] : t => P3[t];
+  b += trunk + crown(L, col);
+  if (se === 0) b += dots(L, oak ? 26 : 12, oak ? ['#ffd3e7', '#fff', '#ffb7d6', '#fff0f6'] : ['#f6ffcf', '#fff'], 1.6, 2.5);
+  else if (se === 1) b += `<g fill="none" stroke="#2c7a3a" stroke-width="1.3" stroke-linecap="round" opacity=".3">${L.slice(0, 7).map((q, i) => `<path d="M${q[0] - q[2] * 0.5} ${q[1] + q[2] * 0.35}q${q[2] * 0.5} ${q[2] * 0.3} ${q[2]} 0"/>`).join('')}</g>`;
+  else {        // herfst: gevallen blad rond de stam
+    const lc = oak ? ['#ee9a33', '#d95f2c', '#f6c247', '#bd4a29'] : ['#f7d245', '#e4ab2c', '#fbe062'];
+    for (let i = 0; i < (oak ? 11 : 7); i++) b += `<ellipse cx="${(20 + rs(i + 200) * 56).toFixed(1)}" cy="${(114 + rs(i + 230) * 10).toFixed(1)}" rx="3.1" ry="1.6" transform="rotate(${Math.round(rs(i + 260) * 180)} ${(20 + rs(i + 200) * 56).toFixed(1)} ${(114 + rs(i + 230) * 10).toFixed(1)})" fill="${lc[i % lc.length]}"/>`;
+  }
+  return svgWrap(240, 320, '0 0 96 128', b);
+}
+function treeSprite(kind, se) { return sprGet('tree|' + kind + se, 240, 320, () => treeSVG(kind, se)); }
+function drawTree(c, t, se, ts) {
+  const w = ts * 2.25 * t.s, h = ts * 3 * t.s, px = X(t.x), py = Y(t.y);
+  if (px + w < 0 || px - w > VW || py + ts < 0 || py - h > VH) return;
+  const spr = sprOn() && treeSprite(t.k, se);
+  if (spr) {
+    if (t.f) { c.save(); c.translate(px, 0); c.scale(-1, 1); sprBlit(c, spr, -w / 2, py - h * TREE_BASE, w, h); c.restore(); }
+    else sprBlit(c, spr, px - w / 2, py - h * TREE_BASE, w, h);
+    return;
+  }
+  // zonder sprites (of zolang het plaatje nog niet klaar is): een eenvoudige boom
+  const lf = [['#9bd974', '#c2e67a', '#38a05f'], ['#57b45a', '#84c85e', '#38a05f'], ['#e58a2b', '#f1c233', '#338f58'], [null, null, '#2f8757']][se][t.k];
+  c.fillStyle = 'rgba(25,35,55,.18)'; c.beginPath(); c.ellipse(px, py, w * 0.3, h * 0.05, 0, 0, 6.3); c.fill();
+  c.fillStyle = t.k === 1 ? '#f4f2ec' : '#8a6240'; c.fillRect(px - w * 0.04, py - h * (lf ? 0.3 : 0.7), w * 0.08, h * (lf ? 0.3 : 0.7));
+  if (!lf) { c.strokeStyle = '#7a5a3c'; c.lineWidth = Math.max(1, w * 0.03); c.beginPath(); for (const a of [-0.9, -0.4, 0.4, 0.9]) { c.moveTo(px, py - h * 0.4); c.lineTo(px + Math.sin(a) * w * 0.34, py - h * 0.4 - Math.cos(a) * h * 0.36); } c.stroke(); return; }
+  c.fillStyle = lf;
+  if (t.k === 2) { c.beginPath(); c.moveTo(px, py - h * 0.9); c.lineTo(px + w * 0.38, py - h * 0.14); c.lineTo(px - w * 0.38, py - h * 0.14); c.closePath(); c.fill(); if (se === 3) { c.fillStyle = '#fff'; c.beginPath(); c.moveTo(px, py - h * 0.9); c.lineTo(px + w * 0.12, py - h * 0.66); c.lineTo(px - w * 0.12, py - h * 0.66); c.closePath(); c.fill(); } }
+  else { c.beginPath(); c.ellipse(px, py - h * 0.58, w * (t.k ? 0.26 : 0.4), h * (t.k ? 0.32 : 0.3), 0, 0, 6.3); c.fill(); }
 }
 
 /* ---------- mandjes, rolmanden of winkelwagens buiten naast de ingang ---------- */

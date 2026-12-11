@@ -22,7 +22,14 @@ const eur = v => '€ ' + nf(Math.round(v), 0);
 const eur2 = v => '€ ' + nf(v, 2);
 const timeStr = t => { t = Math.max(0, Math.floor(t)); const h = Math.floor(t / 60) % 24, m = t % 60; return (h < 10 ? '0' : '') + h + ':' + (m < 10 ? '0' : '') + m; };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const season = d => Math.floor(((d || S.day) - 1) / 7) % 4;
+const season = d => Math.floor(((d || S.day) - 1) / SEASON_DAYS) % 4;
+// hoe hard een gewoon product in een seizoen loopt (1 = gewoon); echte seizoensproducten hebben hun eigen regel
+const seasonF = (p, se) => (p.sz && p.sz[se === undefined ? season() : se]) || 1;
+// de gewone producten die in een seizoen duidelijk beter (dir > 0) of slechter (dir < 0) lopen, sterkste eerst
+function seasonMovers(se, dir, all) {
+  return P.filter(p => p.season === undefined && (all || unlocked(p)) && (dir > 0 ? seasonF(p, se) > 1 : seasonF(p, se) < 1))
+    .sort((a, b) => dir > 0 ? seasonF(b, se) - seasonF(a, se) : seasonF(a, se) - seasonF(b, se));
+}
 const weekday = d => ((d || S.day) - 1) % 7;
 const unlocked = p => S.level >= Math.max(CATS[p.cat].lvl, p.lvl || 1);
 const clsOf = pid => { const d = PROD[pid].disp; return d === 'koel' ? 'cool' : d === 'vries' ? 'frz' : 'amb'; };

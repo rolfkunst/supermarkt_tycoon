@@ -1,6 +1,26 @@
 
 /* ============================ 5. INTERFACE ============================ */
 const $ = s => document.querySelector(s);
+/* ---------- seizoenen in de menu's ---------- */
+const szPct = f => (f > 1 ? '+' : '−') + Math.abs(Math.round((f - 1) * 100)) + '%';
+function szBadge(p) {        // labeltje achter de productnaam: loopt dit product nu beter of slechter dan normaal?
+  const se = season();
+  if (p.season !== undefined) return p.season === se ? ` <em class="sz up" data-tip="Seizoensproduct: nu in het seizoen">${SEASONS[se].icon} nu</em>` : ` <em class="sz down" data-tip="Seizoensproduct: buiten het seizoen verkoopt dit bijna niet">${SEASONS[p.season].icon} later</em>`;
+  const f = seasonF(p, se); if (f === 1) return '';
+  return ` <em class="sz ${f > 1 ? 'up' : 'down'}" data-tip="${f > 1 ? 'Dit seizoen is er meer vraag naar dit product' : 'Dit seizoen is er minder vraag naar dit product'}">${SEASONS[se].icon} ${szPct(f)}</em>`;
+}
+const szNames = (se, dir, n) => seasonMovers(se, dir).slice(0, n).map(p => p.name).join(', ');
+function seasonBlock() {      // overzicht bij Nieuws: wat loopt er dit seizoen beter en slechter
+  const se = season(), left = SEASON_DAYS - ((S.day - 1) % SEASON_DAYS), nx = (se + 1) % 4;
+  const row = (s, dir) => seasonMovers(s, dir).slice(0, 9).map(p => `<span class="szi">${pic(p)} ${p.name} <b>${szPct(seasonF(p, s))}</b></span>`).join('');
+  const up = row(se, 1), dn = row(se, -1);
+  let h = `<h3>${SEASONS[se].icon} Dit seizoen</h3>`;
+  h += up ? `<p class="hint">Meer vraag naar:</p><div class="szl up">${up}</div>` : '<p class="hint">Geen van je producten loopt dit seizoen extra hard.</p>';
+  if (dn) h += `<p class="hint">Minder vraag naar:</p><div class="szl down">${dn}</div>`;
+  if (left <= 2) { const nu = szNames(nx, 1, 5); h += '<p class="hint">' + SEASONS[nx].icon + ' ' + (left === 1 ? 'Morgen wordt het ' : 'Overmorgen wordt het ') + SEASONS[nx].n.toLowerCase() + '.' + (nu ? ' Dan is er meer vraag naar ' + nu + '.' : '') + '</p>'; }
+  return h;
+}
+
 const UI = { panel: null, dirty: false, assCat: 'all', orderCat: 'all', pickSlot: null, staffTab: 'team', actieCat: 'agf', cart: {}, sup: 'std', liveT: 0, hudT: 0, cashShown: null, saveT: 0 };
 
 /* ---------- meldingen en geluid ---------- */
@@ -349,7 +369,7 @@ const PANELS = {
         const car = [...carriedSet()].map(id => PROD[id]);
         h += `<p class="hint">Kies welk product je in de schijnwerpers zet. Dat product verkoopt 35% beter zolang de blikvanger er staat.</p><div class="pickgrid">` + car.map(q => `<button class="pickbtn ${q.id === o.pid ? 'active' : ''}" data-act="promoPid" data-arg="${q.id}"><span>${pic(q)}</span><small>${q.name}</small></button>`).join('') + `</div>`;
       } else if (o.type === 'seizoen') {
-        h += `<p class="hint">Deze decoratie verandert mee met het seizoen. Zolang ze er staat, verkopen seizoensproducten 30% beter.</p>`;
+        h += `<p class="hint">Deze decoratie verandert mee met het seizoen. Zolang ze er staat, verkopen seizoensproducten 30% beter en gewone producten die in dit seizoen goed lopen 15% beter.</p>`;
       } else if (f.kind === 'store') {
         const grp = f.cls === 'amb' ? 'alle stellingen' : f.cls === 'cool' ? 'alle koelcellen' : 'alle vriescellen', nSame = S.objs.filter(x => x.type === o.type).length, add = storeCapOf(o);
         h += `<div class="kv"><span>${CLS_NAME[f.cls]} opslag in gebruik</span><b data-live="whuse:${f.cls}"></b></div>${bar(0, '', 'wh:' + f.cls)}`;
@@ -386,7 +406,8 @@ const PANELS = {
           if (p.cat !== k) continue;
           if (!unlocked(p)) { h += `<div class="prow locked"><span class="pi">🔒</span><div class="pinfo"><b>${p.name}</b><small>Vanaf niveau ${p.lvl}</small></div></div>`; continue; }
           const seas = p.season !== undefined ? ` · ${SEASONS[p.season].icon} ${p.season === season() ? 'nu in het seizoen' : 'buiten het seizoen'}` : '';
-          h += `<div class="prow"><span class="pi">${pic(p)}</span><div class="pinfo"><b>${p.name}${car.has(p.id) ? '' : ' <em class="nb">niet in schap</em>'}</b><small>Inkoop ${eur2(S.avgCost[p.id] || p.cost)} · ${p.life ? p.life + ' d houdbaar' : 'lang houdbaar'} · <span class="stars" data-tip="Populariteit">${stars(popStars(p))}</span>${seas}</small><small>Magazijn <b data-live="stock:${p.id}"></b> · schap <b data-live="shelf:${p.id}"></b> · verkocht <b data-live="sold:${p.id}"></b> <span class="neg" data-live="miss:${p.id}"></span></small></div><div class="pprice">${priceCtl(p.id)}<small><span class="tag" data-live="ptag:${p.id}"></span> marge <b data-live="margin:${p.id}"></b></small></div></div>`;
+          const szb = p.season === undefined ? szBadge(p) : '';
+          h += `<div class="prow"><span class="pi">${pic(p)}</span><div class="pinfo"><b>${p.name}${szb}${car.has(p.id) ? '' : ' <em class="nb">niet in schap</em>'}</b><small>Inkoop ${eur2(S.avgCost[p.id] || p.cost)} · ${p.life ? p.life + ' d houdbaar' : 'lang houdbaar'} · <span class="stars" data-tip="Populariteit">${stars(popStars(p))}</span>${seas}</small><small>Magazijn <b data-live="stock:${p.id}"></b> · schap <b data-live="shelf:${p.id}"></b> · verkocht <b data-live="sold:${p.id}"></b> <span class="neg" data-live="miss:${p.id}"></span></small></div><div class="pprice">${priceCtl(p.id)}<small><span class="tag" data-live="ptag:${p.id}"></span> marge <b data-live="margin:${p.id}"></b></small></div></div>`;
         }
       }
       const next = CAT_ORDER.find(k => CATS[k].lvl > S.level);
@@ -421,7 +442,7 @@ const PANELS = {
         h += `<h3>${CATS[k].icon} ${CATS[k].name}</h3>`;
         for (const p of P) {
           if (p.cat !== k || !unlocked(p)) continue;
-          h += `<div class="orow ${car.has(p.id) ? '' : 'dim'}"><span class="pi">${pic(p)}</span><div class="pinfo"><b>${p.name}</b><small>${eur2(p.cost * sup.mult)} · voorraad <b data-live="stock:${p.id}"></b>+<b data-live="shelf:${p.id}"></b> · onderweg <b data-live="inc:${p.id}"></b></small><small>Advies <b data-live="adv:${p.id}"></b> ${car.has(p.id) ? '' : '· niet in schap'}${auto ? ` · <label class="auto" data-tip="Elke nacht automatisch het advies bijbestellen"><input type="checkbox" data-chg="auto" data-arg="${p.id}" ${S.auto[p.id] ? 'checked' : ''}> auto</label>` : ''}</small></div><div class="oqty"><div class="stepper"><button data-act="cart" data-arg="${p.id}:-6">−</button><b data-live="cartq:${p.id}"></b><button data-act="cart" data-arg="${p.id}:6" data-tip="+6 (Shift = +24)">+</button></div><small data-live="cartline:${p.id}"></small></div></div>`;
+          h += `<div class="orow ${car.has(p.id) ? '' : 'dim'}"><span class="pi">${pic(p)}</span><div class="pinfo"><b>${p.name}${szBadge(p)}</b><small>${eur2(p.cost * sup.mult)} · voorraad <b data-live="stock:${p.id}"></b>+<b data-live="shelf:${p.id}"></b> · onderweg <b data-live="inc:${p.id}"></b></small><small>Advies <b data-live="adv:${p.id}"></b> ${car.has(p.id) ? '' : '· niet in schap'}${auto ? ` · <label class="auto" data-tip="Elke nacht automatisch het advies bijbestellen"><input type="checkbox" data-chg="auto" data-arg="${p.id}" ${S.auto[p.id] ? 'checked' : ''}> auto</label>` : ''}</small></div><div class="oqty"><div class="stepper"><button data-act="cart" data-arg="${p.id}:-6">−</button><b data-live="cartq:${p.id}"></b><button data-act="cart" data-arg="${p.id}:6" data-tip="+6 (Shift = +24)">+</button></div><small data-live="cartline:${p.id}"></small></div></div>`;
         }
       }
       h += `<div class="orderfoot"><div><small><span data-live="cartunits"></span> stuks · bezorging <span data-live="cartfee"></span></small><b data-live="carttotal"></b></div><button class="btn primary" data-act="placeOrder">Bestellen</button></div>`;
@@ -578,7 +599,7 @@ const PANELS = {
     title: '📰 Nieuws & feedback',
     render() {
       const wd = WEEK[weekday()], se = SEASONS[season()];
-      let h = `<div class="tiles"><div class="tile"><small>Vandaag</small><b>${wd.n}</b><small>drukte ×${nf(wd.f, 2)}</small></div><div class="tile"><small>Seizoen</small><b>${se.icon} ${se.n}</b><small>nog ${7 - ((S.day - 1) % 7)} d</small></div><div class="tile"><small>Sfeer</small><b>${nf(appeal(), 1)}</b><small>decoratie</small></div></div><h3>Gebeurtenissen vandaag</h3>`;
+      let h = `<div class="tiles"><div class="tile"><small>Vandaag</small><b>${wd.n}</b><small>drukte ×${nf(wd.f, 2)}</small></div><div class="tile"><small>Seizoen</small><b>${se.icon} ${se.n}</b><small>nog ${SEASON_DAYS - ((S.day - 1) % SEASON_DAYS)} d</small></div><div class="tile"><small>Sfeer</small><b>${nf(appeal(), 1)}</b><small>decoratie</small></div></div>${seasonBlock()}<h3>Gebeurtenissen vandaag</h3>`;
       const ev = S.events.filter(e => evVisible(e) && !e.skip);
       if (!ev.length) h += '<p class="hint">Een rustige dag, tot nu toe…</p>';
       for (const e of ev) { const d = EVDEF[e.id]; h += `<div class="ucard ${d.good ? 'owned' : 'badc'}"><span class="uicon">${d.icon}</span><div class="grow"><b>${d.name}</b><small>${d.desc(e)}</small></div></div>`; }
@@ -701,6 +722,7 @@ function showSummary() {
   h += '<h3>Vooruitblik morgen</h3>';
   const nd = s.day + 1, fc = (S.nextEvents || []).filter(e => EVDEF[e.id].fc);
   h += `<p>${WEEK[weekday(nd)].n[0].toUpperCase() + WEEK[weekday(nd)].n.slice(1)} – drukte ×${nf(WEEK[weekday(nd)].f, 2)}${season(nd) !== season(s.day) ? ' · het wordt ' + SEASONS[season(nd)].n.toLowerCase() + ' ' + SEASONS[season(nd)].icon : ''}</p>`;
+  if (season(nd) !== season(s.day)) { const up = szNames(season(nd), 1, 5), dn = szNames(season(nd), -1, 4); if (up || dn) h += `<p>${SEASONS[season(nd)].icon} ${up ? 'Meer vraag naar ' + up + '.' : ''} ${dn ? 'Minder vraag naar ' + dn + '.' : ''}</p>`; }
   for (const e of fc) h += `<p class="${EVDEF[e.id].good ? 'good' : 'badt'}">${EVDEF[e.id].icon} <b>${EVDEF[e.id].name}</b>: ${EVDEF[e.id].desc(e)}</p>`;
   if (!fc.length) h += '<p class="hint">Geen bijzonderheden voorspeld.</p>';
   h += '</div></div>';

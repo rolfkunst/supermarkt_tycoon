@@ -4,7 +4,7 @@ Supermarkt-managementspel in één zelfstandig HTML-bestand: `index.html`.
 Openen in een moderne browser is genoeg, op een computer of een telefoon. Geen server, installatie of internet nodig.
 Het spel is er in het Nederlands en het Engels (wisselen onder Opties). English readme: [README.md](README.md).
 
-**Huidige versie: 3.7.1**
+**Huidige versie: 3.8.0**
 
 ## Over dit project
 
@@ -17,6 +17,7 @@ Dit spel is gevibecoded: bedacht, getest en bijgestuurd door Rolf Kunst; alle co
 3. Klik op een schap om het bij te vullen of het product te wisselen. Klik op een vlek om hem op te ruimen.
 4. Aan het einde van de dag betaal je lonen, huur en energie en zie je de dagsamenvatting.
 5. Omzet en tevreden klanten leveren XP op. Hogere niveaus geven nieuwe producten, meubels, upgrades en winkelruimte.
+6. Elke week wisselt het seizoen. Je ziet het aan het gras en de bomen, en klanten vragen dan om andere producten: ijs en fris in de zomer, thee en rookworst in de winter. Bij **Nieuws** staat wat er nu goed loopt.
 
 ## Besturing
 
@@ -55,6 +56,21 @@ python3 build.py index.html
 - Korte woorden in kleine letters die ook als interne code dienen, worden vertaald via `i18n/words.json`.
 
 ## Changelog
+
+### 3.8.0 (11-12-2026) – Seizoenen
+
+- **Seizoenen zijn nu te zien.** Elk seizoen duurt een week (lente, zomer, herfst, winter; na 28 dagen begint het opnieuw).
+  - Lente: fris gras met madeliefjes, bomen in bloesem.
+  - Zomer: vol groen blad.
+  - Herfst: oranje, rode en gele bomen, blad op het gras en op de stoep, dwarrelend blad.
+  - Winter: sneeuw op het gras, de struiken en de stoep; kale bomen met sneeuw op de takken. Sparren blijven groen.
+- **Bomen rond de winkel**: loofbomen, berken en sparren naast en achter de winkel en aan de overkant van de straat. Ze schuiven mee als de winkel groeit.
+- **Gewone producten lopen per seizoen anders.** Voorbeelden: roomijs +80% in de zomer en −50% in de winter, bronwater +50% en bier +45% in de zomer, thee +50% en rookworst +60% in de winter, eieren +50% in de lente, appels +35% in de herfst. Klanten kopen niet meer in totaal: de verdeling over de producten verschuift.
+- Achter de productnaam in **Prijzen** (Assortiment & prijzen) en **Bestellen** staat een labeltje als een product dit seizoen beter of slechter loopt (bijvoorbeeld ☀️ +45%).
+- **Nieuws** toont wat er dit seizoen meer en minder gevraagd wordt, en kondigt twee dagen van tevoren het volgende seizoen aan. Ook het dagoverzicht meldt de wissel.
+- Het **besteladvies** houdt rekening met een seizoen dat morgen begint.
+- **Weer per seizoen**: een hittegolf komt vooral in de zomer, regen het meest in de herfst. In de winter valt er **sneeuw** in plaats van regen (Sneeuwdag): minder bezoekers en een vieze vloer, net als bij regen.
+- **Seizoensdecoratie**: helpt nu ook gewone producten die in het seizoen goed lopen (+15%); echte seizoensproducten blijven +30%.
 
 ### 3.7.1 (11-12-2026)
 

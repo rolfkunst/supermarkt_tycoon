@@ -42,7 +42,8 @@ function seeded(i) { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return 
 function ensureBg() {
   const style = S.upgrades.reno2 ? 2 : S.upgrades.reno1 ? 1 : 0;
   const sc = Math.round(Math.min(cam.ts * dpr, 56));
-  const key = gw() + '|' + gh() + '|' + style + '|' + sc + '|' + S.expansion + '|' + doorX();
+  const se = season();
+  const key = gw() + '|' + gh() + '|' + style + '|' + sc + '|' + S.expansion + '|' + doorX() + '|' + se;
   const stg = S.expansion, tent = stg === 0;
   const band = tent ? '#d94a3d' : stg === 1 ? '#3f9d6b' : stg === 2 ? '#2f8f9d' : stg === 3 ? '#e8843f' : '#e8573f';
   if (key === bgKey && bg) return;
@@ -58,15 +59,22 @@ function ensureBg() {
   for (let i = 0; i < 26; i++) {
     const left = i % 2 === 0, bx = left ? -1.2 - seeded(i) * 4.6 : w + 1.2 + seeded(i) * 4.6, by = -1.5 + seeded(i + 50) * (h + 1.6), r = 0.35 + seeded(i + 90) * 0.5;
     c.fillStyle = 'rgba(0,0,0,.12)'; c.beginPath(); c.ellipse(T(bx + 0.1), U(by + r * 0.6), r * sc, r * 0.5 * sc, 0, 0, 6.3); c.fill();
-    c.fillStyle = ['#4f9e45', '#5fb24f', '#3f8f3d', '#6cbf57'][i % 4]; c.beginPath(); c.arc(T(bx), U(by), r * sc, 0, 6.3); c.fill();
+    c.fillStyle = BUSH_COL[se][i % 4]; c.beginPath(); c.arc(T(bx), U(by), r * sc, 0, 6.3); c.fill();
     c.fillStyle = 'rgba(255,255,255,.14)'; c.beginPath(); c.arc(T(bx - r * 0.25), U(by - r * 0.25), r * 0.45 * sc, 0, 6.3); c.fill();
-    if (i % 5 === 0) { c.fillStyle = ['#ff7aa8', '#ffd24d', '#fff'][i % 3]; for (let k = 0; k < 4; k++) { c.beginPath(); c.arc(T(bx + (seeded(i * 7 + k) - 0.5) * r), U(by + (seeded(i * 9 + k) - 0.5) * r), 0.06 * sc, 0, 6.3); c.fill(); } }
+    if (se === 3) {        // winter: een dikke laag sneeuw op de struik
+      c.fillStyle = '#f7fafd'; c.beginPath(); c.ellipse(T(bx - r * 0.06), U(by - r * 0.2), r * 0.82 * sc, r * 0.68 * sc, 0, 0, 6.3); c.fill();
+      c.fillStyle = 'rgba(160,185,215,.35)'; c.beginPath(); c.ellipse(T(bx + r * 0.12), U(by + r * 0.05), r * 0.45 * sc, r * 0.3 * sc, 0, 0, 6.3); c.fill();
+    } else if (se === 0 ? i % 2 === 0 : se === 1 ? i % 5 === 0 : i % 3 === 0) {        // lente: volop bloemen · zomer: hier en daar · herfst: bessen
+      c.fillStyle = se === 2 ? ['#c8322b', '#8e2a4f'][i % 2] : ['#ff7aa8', '#ffd24d', '#fff'][i % 3];
+      for (let k = 0; k < (se === 0 ? 6 : 4); k++) { c.beginPath(); c.arc(T(bx + (seeded(i * 7 + k) - 0.5) * r), U(by + (seeded(i * 9 + k) - 0.5) * r), 0.06 * sc, 0, 6.3); c.fill(); }
+    }
   }
   // schaduw + buitenmuren
   R4(-0.1, -0.85, w + 0.75, h + 1.95, 'rgba(20,30,50,.16)');
   R4(-0.3, -1.02, w + 0.6, h + 1.32, '#a89f88');
   // achtermuur (magazijn)
   R4(0, -0.82, w, 0.82, '#dfe3e8'); R4(0, -0.82, w, 0.08, '#c6ccd4'); R4(0, -0.14, w, 0.14, '#b9c0ca');
+  if (se === 3) { c.fillStyle = '#f7fafd'; for (let x = -0.3; x < w + 0.3; x += 0.42) { c.beginPath(); c.ellipse(T(x + 0.21), U(-0.96 - seeded(x * 9 + 3) * 0.04), 0.3 * sc, (0.09 + seeded(x * 5 + 1) * 0.05) * sc, 0, 0, 6.3); c.fill(); } }      // sneeuwrand op de achtergevel
   if (tent) for (let i = 0; i < w * 2; i++) R4(i / 2, -0.82, 0.5, 0.68, i % 2 ? '#f7f3ea' : '#d94a3d');      // tentdoek van de marktkraam
   for (let x = 0; x < w; x += 4) R4(x + 0.9, -0.62, 1.6, 0.36, '#cfd5dc');
   // vloer
@@ -500,6 +508,81 @@ function drawAvatar(canvas, sa) {      // portret in het zijpaneel
   animT = sv;
 }
 
+/* ---------- seizoenen buiten: gras, bomen, dwarrelend blad en sneeuw ---------- */
+const GRASS_COL = ['#8ed06a', '#7bc458', '#a3b35b', '#e9eff6'];
+const BUSH_COL = [['#58ab4c', '#6cc05a', '#4a9c45', '#7bcb63'], ['#448f42', '#52a54b', '#377f3b', '#5fae52'], ['#c98a2e', '#b5652a', '#d7a53a', '#8f9a3d'], ['#5d8a5a', '#6b9866', '#557d54', '#769b70']];
+const LEAF_COL = ['#ee9a33', '#d95f2c', '#f6c247', '#bd4a29', '#c9772c'];
+const GRASS = { pat: [], px: 64, n: 4 };       // één grastegel van 4 × 4 vakken per seizoen, als herhalend patroon
+function grassTile(se) {
+  const G = GRASS.px * GRASS.n, cvs = document.createElement('canvas'); cvs.width = cvs.height = G;
+  const g = cvs.getContext('2d'), r = i => seeded(i * 1.7 + se * 53 + 9);
+  g.fillStyle = GRASS_COL[se]; g.fillRect(0, 0, G, G);
+  // alles wat over de rand valt komt aan de overkant terug, zodat de tegels naadloos aansluiten
+  const wrap = (x, y, rad, fn) => { for (const dx of [-G, 0, G]) for (const dy of [-G, 0, G]) if (x + dx > -rad && x + dx < G + rad && y + dy > -rad && y + dy < G + rad) { g.save(); g.translate(x + dx, y + dy); fn(); g.restore(); } };
+  for (let i = 0; i < 16; i++) {        // lichte en donkere vlekken
+    const rad = 16 + r(i + 30) * 30;
+    wrap(r(i) * G, r(i + 10) * G, rad, () => { g.fillStyle = se === 3 ? (i % 2 ? 'rgba(150,178,212,.16)' : 'rgba(255,255,255,.55)') : (i % 2 ? 'rgba(255,255,210,.09)' : 'rgba(20,70,20,.07)'); g.beginPath(); g.ellipse(0, 0, rad, rad * 0.62, r(i + 20) * 3, 0, 6.3); g.fill(); });
+  }
+  if (se === 1) for (let i = 0; i < 5; i++) wrap(r(i + 300) * G, r(i + 310) * G, 26, () => { g.fillStyle = 'rgba(214,200,96,.22)'; g.beginPath(); g.ellipse(0, 0, 14 + r(i + 320) * 10, 8 + r(i + 330) * 5, r(i + 340) * 3, 0, 6.3); g.fill(); });      // verdorde plekken
+  const blade = ['#6fb752', '#5fa648', '#8a9c45', '#9aa978'][se];
+  for (let i = 0; i < (se === 3 ? 12 : 46); i++) wrap(r(i + 50) * G, r(i + 110) * G, 6, () => {        // graspolletjes
+    g.strokeStyle = blade; g.lineWidth = 1.3; g.lineCap = 'round'; g.beginPath(); g.moveTo(-2.6, 0); g.lineTo(-3.6, -4.2); g.moveTo(0, 0); g.lineTo(0, -5.4); g.moveTo(2.6, 0); g.lineTo(3.8, -4); g.stroke();
+  });
+  if (se === 0) for (let i = 0; i < 26; i++) wrap(r(i + 400) * G, r(i + 440) * G, 5, () => {        // madeliefjes, paardenbloemen en klaver
+    const k = i % 5;
+    if (k < 3) { g.fillStyle = '#fff'; for (let q = 0; q < 5; q++) { g.beginPath(); g.arc(Math.cos(q * 1.257) * 2.1, Math.sin(q * 1.257) * 2.1, 1.45, 0, 6.3); g.fill(); } g.fillStyle = '#ffd23a'; g.beginPath(); g.arc(0, 0, 1.35, 0, 6.3); g.fill(); }
+    else { g.fillStyle = k === 3 ? '#ffd23a' : '#ff9cc4'; g.beginPath(); g.arc(0, 0, 2.3, 0, 6.3); g.fill(); g.fillStyle = 'rgba(255,255,255,.5)'; g.beginPath(); g.arc(-0.6, -0.6, 0.9, 0, 6.3); g.fill(); }
+  });
+  if (se === 1) for (let i = 0; i < 9; i++) wrap(r(i + 500) * G, r(i + 540) * G, 4, () => { g.fillStyle = i % 3 ? '#ffe04a' : '#fff'; g.beginPath(); g.arc(0, 0, 1.7, 0, 6.3); g.fill(); });
+  if (se === 2) for (let i = 0; i < 36; i++) wrap(r(i + 600) * G, r(i + 660) * G, 6, () => {        // gevallen blad
+    g.rotate(r(i + 720) * 6.3); g.fillStyle = LEAF_COL[i % LEAF_COL.length]; g.beginPath(); g.ellipse(0, 0, 4.4, 2.2, 0, 0, 6.3); g.fill();
+    g.strokeStyle = 'rgba(90,40,10,.35)'; g.lineWidth = 0.7; g.beginPath(); g.moveTo(-4, 0); g.lineTo(4, 0); g.stroke();
+  });
+  if (se === 3) for (let i = 0; i < 22; i++) wrap(r(i + 800) * G, r(i + 840) * G, 3, () => { g.fillStyle = 'rgba(140,170,205,.4)'; g.beginPath(); g.arc(0, 0, 0.9 + r(i + 880), 0, 6.3); g.fill(); });
+  return cvs;
+}
+function drawGrass(c, ts, se) {
+  c.fillStyle = GRASS_COL[se]; c.fillRect(0, 0, VW, VH);
+  let p = GRASS.pat[se];
+  if (p === undefined) { try { p = c.createPattern(grassTile(se), 'repeat'); } catch (e) { p = null; } GRASS.pat[se] = p; }
+  if (!p) return;
+  const k = ts / GRASS.px;
+  c.save(); c.translate(cam.x, cam.y); c.scale(k, k); c.fillStyle = p; c.fillRect(-cam.x / k, -cam.y / k, VW / k + 1, VH / k + 1); c.restore();
+}
+const SCN = { key: '', trees: [] };
+function sceneTrees() {        // vaste plekken voor de bomen rond de winkel; ze schuiven mee als de winkel groeit
+  const w = gw(), h = gh(), key = w + '|' + h;
+  if (SCN.key === key) return SCN.trees;
+  const L = []; let n = 0;
+  const add = (x, y, m) => { const i = n++; L.push({ x, y, k: [0, 0, 1, 2, 0, 1, 2, 0][Math.floor(seeded(i * 3 + 1) * 8)], s: (0.82 + seeded(i * 5 + 2) * 0.36) * (m || 1), f: seeded(i * 7 + 3) < 0.5 }); };
+  for (let x = -7.4; x <= w + 7.4; x += 1.5 + seeded(n + 11) * 1.2) add(x, -1.3 - seeded(n + 20) * 0.5, 0.74);        // bomenrij achter de winkel: wat kleiner, zodat de kruinen ook op een telefoon in beeld zijn
+  for (let x = -6.2; x <= w + 6.2; x += 2.7 + seeded(n + 31) * 2.2) add(x, -3.7 - seeded(n + 40) * 1.6);       // en daarachter nog wat losse bomen
+  for (let y = 1.3, r = 0; y <= h + 0.5; y += 1.5 + seeded(n + 51) * 1.1, r++) {        // links en rechts naast de winkel
+    add(-2.0 - seeded(n + 60) * 1.5 - (r % 2) * 2.7, y);
+    if (y + 0.4 > 5.7 && y + 0.4 <= h + 0.5) add(w + 2.1 + seeded(n + 70) * 1.5 + ((r + 1) % 2) * 2.7, y + 0.4);      // rechts blijft de route van de vrachtwagen vrij
+  }
+  for (let x = -7.6; x <= w + 7.6; x += 2.2 + seeded(n + 81) * 1.8) add(x, h + 7.6 + seeded(n + 90) * 1.0);       // overkant van de straat
+  L.sort((a, b) => a.y - b.y);
+  SCN.key = key; SCN.trees = L;
+  return L;
+}
+function drawDrift(c, ts, w, h, se) {      // lente: bloesem · herfst: dwarrelend blad · sneeuwdag: sneeuw. Alleen buiten, net als de regen
+  const snow = se === 3;
+  c.save(); c.beginPath(); c.rect(0, 0, VW, VH); c.rect(X(-0.3), Y(-0.3), (w + 0.6) * ts, (h + 1.15) * ts); c.clip('evenodd');
+  if (snow) { c.fillStyle = 'rgba(225,234,248,.2)'; c.fillRect(0, 0, VW, VH); }
+  const n = Math.round(VW * VH / (snow ? 5200 : se === 2 ? 42000 : 70000));
+  for (let i = 0; i < n; i++) {
+    const sp = 0.6 + seeded(i * 7 + 3) * 0.7, ph = (seeded(i * 5 + 2) + animT * sp * (snow ? 0.16 : 0.09)) % 1;
+    const y = ph * (VH + 30) - 15, x = ((seeded(i * 13 + 1) * (VW + 160) + Math.sin(animT * (0.7 + sp) + i) * ts * 0.35 + ph * ts * (snow ? 0.8 : 2.4)) % (VW + 160)) - 80;
+    if (snow) { c.fillStyle = 'rgba(255,255,255,.95)'; c.strokeStyle = 'rgba(120,150,195,.5)'; c.lineWidth = 1; c.beginPath(); c.arc(x, y, ts * (0.03 + seeded(i * 3 + 8) * 0.035) + 0.7, 0, 6.3); c.fill(); c.stroke(); }      // randje, anders zie je de vlokken niet tegen de sneeuw
+    else {
+      c.fillStyle = se === 2 ? LEAF_COL[i % LEAF_COL.length] : ['#ffd3e7', '#fff', '#ffb7d6'][i % 3];
+      c.beginPath(); c.ellipse(x, y, ts * (se === 2 ? 0.1 : 0.055) + 0.5, (ts * (se === 2 ? 0.05 : 0.04) + 0.4) * (0.35 + 0.65 * Math.abs(Math.sin(animT * 2.2 * sp + i))), animT * sp * 1.6 + i, 0, 6.3); c.fill();
+    }
+  }
+  c.restore();
+}
+
 /* ---------- hoofdtekenroutine ---------- */
 function drawRain(c, ts, w, h) {      // regen valt alleen buiten: de winkel zelf blijft droog
   c.save(); c.beginPath(); c.rect(0, 0, VW, VH); c.rect(X(-0.3), Y(-0.3), (w + 0.6) * ts, (h + 1.15) * ts); c.clip('evenodd');
@@ -520,13 +603,28 @@ function render() {
   c.setTransform(dpr, 0, 0, dpr, 0, 0);
   ensureBg();
   // buitenwereld
-  c.fillStyle = '#86c765'; c.fillRect(0, 0, VW, VH);
+  const se = season(), x0 = Math.floor(-cam.x / ts) - 2;
+  drawGrass(c, ts, se);
   c.fillStyle = '#d9d5cc'; c.fillRect(0, Y(h + 0.82), VW, ts * 1.85);
   c.fillStyle = '#c4bfb4'; c.fillRect(0, Y(h + 2.6), VW, ts * 0.1);
-  c.fillStyle = 'rgba(0,0,0,.05)'; for (let x = Math.floor(-cam.x / ts) - 1; x * ts + cam.x < VW; x++) c.fillRect(X(x), Y(h + 0.82), 1, ts * 1.78);
+  c.fillStyle = 'rgba(0,0,0,.05)'; for (let x = x0 + 1; x * ts + cam.x < VW; x++) c.fillRect(X(x), Y(h + 0.82), 1, ts * 1.78);
   c.fillStyle = '#5c626d'; c.fillRect(0, Y(h + 2.7), VW, ts * 1.7);
-  c.fillStyle = '#f1e9c9'; for (let x = Math.floor(-cam.x / ts) - 2; x * ts + cam.x < VW; x += 2) c.fillRect(X(x), Y(h + 3.5), ts * 1.1, ts * 0.07);
+  c.fillStyle = '#f1e9c9'; for (let x = x0 - x0 % 2; x * ts + cam.x < VW; x += 2) c.fillRect(X(x), Y(h + 3.5), ts * 1.1, ts * 0.07);
+  c.fillStyle = '#c4bfb4'; c.fillRect(0, Y(h + 4.4), VW, ts * 0.1);        // stoeprand aan de overkant
+  if (se === 3) {        // winter: besneeuwde stoep, sneeuwrand langs de weg
+    c.fillStyle = 'rgba(255,255,255,.4)'; c.fillRect(0, Y(h + 0.82), VW, ts * 1.78);
+    c.fillStyle = 'rgba(240,246,252,.5)'; c.fillRect(0, Y(h + 2.7), VW, ts * 0.2); c.fillRect(0, Y(h + 4.2), VW, ts * 0.2);
+    c.fillStyle = '#f7fafd';
+    for (let x = x0; x * ts + cam.x < VW; x++) for (const yy of [h + 2.62, h + 4.46]) { c.beginPath(); c.ellipse(X(x + 0.5 + (seeded(x * 3 + yy) - 0.5) * 0.3), Y(yy), ts * (0.48 + seeded(x * 7 + 2) * 0.2), ts * (0.1 + seeded(x * 5 + 4) * 0.05), 0, 0, 6.3); c.fill(); }
+  } else if (se === 2) {        // herfst: afgewaaid blad op de stoep en in de goot
+    for (let x = x0; x * ts + cam.x < VW; x++) for (let k = 0; k < 2; k++) {
+      const r1 = seeded(x * 13 + k * 7 + 1), r2 = seeded(x * 17 + k * 5 + 2), lx = X(x + r1), ly = Y(h + (k ? 2.5 + r2 * 0.32 : 0.92 + r2 * 1.6));
+      c.fillStyle = LEAF_COL[Math.floor(seeded(x * 19 + k) * LEAF_COL.length)];
+      c.beginPath(); c.ellipse(lx, ly, ts * 0.085, ts * 0.045, r1 * 3.1, 0, 6.3); c.fill();
+    }
+  }
   c.drawImage(bg, cam.x + BGX * ts, cam.y + BGY * ts, bg.width * ts / bgSc, bg.height * ts / bgSc);
+  for (const t of sceneTrees()) drawTree(c, t, se, ts);
 
   // bouwmodus: raster en zones
   const b = R.build;
@@ -653,7 +751,7 @@ function render() {
     c.shadowColor = '#4fe3ff'; c.strokeStyle = 'rgba(130,238,255,' + (0.95 - 0.35 * pulse) + ')'; rr(c, nx - ts * 0.08, ny - ts * 0.08, nw + ts * 0.16, nh + ts * 0.16, ts * 0.17); c.stroke();
     c.restore();
   }
-  if (isRain()) drawRain(c, ts, w, h);
+  if (isSnow()) drawDrift(c, ts, w, h, 3); else if (isRain()) drawRain(c, ts, w, h); else if (se === 2 || se === 0) drawDrift(c, ts, w, h, se);
   for (const p of R.parts) { c.globalAlpha = clamp(1 - p.t / p.life, 0, 1); c.fillStyle = p.col; c.beginPath(); c.arc(X(p.x), Y(p.y), ts * p.r, 0, 6.3); c.fill(); }
   c.globalAlpha = 1; c.textAlign = 'center'; c.textBaseline = 'middle';
   for (const f of R.floats) {
