@@ -1,194 +1,208 @@
-[README.md](https://github.com/user-attachments/files/36205416/README.md)
-# supermarkt_tycoon
-Start little with a little grocery shop around the corner, and end with an epic hypermarket
 # Supermarkt Tycoon
 
-Managementspel in één zelfstandig HTML-bestand: `supermarkt_tycoon.html`.
-Openen in een moderne desktopbrowser is genoeg. Geen server, installatie of internet nodig.
+A management game in a single self-contained HTML file: `supermarkt_tycoon.html`.
+Opening it in a modern browser is all it takes, on a computer or a phone. No server, installation or internet connection needed.
+The game is available in Dutch and English (switch under Options). Nederlandse readme: `readme_supermarkt_tycoon.md`.
 
-**Huidige versie: 3.6.1**
+**Current version: 3.7.0**
 
-## Spelen in het kort
+## How to play
 
-1. De winkel is dicht. Bekijk je schappen, bestel voorraad en klik op **Start dag**.
-2. Klanten komen vanaf 08:00 met een boodschappenlijst, pakken producten en rekenen af.
-3. Klik op een schap om het bij te vullen of het product te wisselen. Klik op een vlek om hem op te ruimen.
-4. Aan het einde van de dag betaal je lonen, huur en energie en zie je de dagsamenvatting.
-5. Omzet en tevreden klanten leveren XP op. Hogere niveaus geven nieuwe producten, meubels, upgrades en winkelruimte.
+1. The shop is closed. Look over your shelves, order stock and click **Start day**.
+2. Customers arrive from 08:00 with a shopping list, pick up products and pay.
+3. Click a shelf to restock it or swap its product. Click a spill to clean it up.
+4. At the end of the day you pay wages, rent and energy and see the daily summary.
+5. Revenue and happy customers earn XP. Higher levels unlock new products, fixtures, upgrades and shop space.
 
-## Besturing
+## Controls
 
-| Actie | Bediening |
+| Action | Input |
 | --- | --- |
-| Object, klant of medewerker bekijken, vlek opruimen | klik |
-| Beeld verschuiven | slepen |
-| Zoomen | muiswiel |
-| Pauze | spatie |
-| Snelheid | 1, 2, 3 |
-| Draaien tijdens bouwen | R |
-| Bouwen stoppen, deselecteren | Esc of rechtermuisknop |
-| Geselecteerd object verkopen | Delete |
+| Inspect an object, customer or employee, clean up a spill | click |
+| Move the view | drag |
+| Zoom | mouse wheel |
+| Pause | space |
+| Speed | 1, 2, 3 |
+| Rotate while building | R |
+| Stop building, deselect | Esc or right mouse button |
+| Sell the selected object | Delete |
+| Restock the shelf under the mouse | V |
+| Open menus | B build, O order, P prices, T staff, F finance, W shop, M missions |
+| Phone | drag = move, pinch = zoom, tap = click |
 
-## Opslaan
+## Saving
 
-- Automatisch: elke minuut en aan het begin en einde van elke dag (LocalStorage).
-- Van de vorige dag wordt een reservekopie bewaard. Is de opslag beschadigd, dan wordt die geladen.
-- Bij Opties kun je de voortgang exporteren naar en importeren uit een `.json`-bestand.
-- Opslagsleutels: `supermarktTycoon.save`, `supermarktTycoon.save.backup`.
+- Automatic: every minute and at the start and end of each day (LocalStorage).
+- A backup of the previous day is kept. If the save is damaged, the backup is loaded.
+- Under Options you can export your progress to a `.json` file and import it again.
+- Storage keys: `supermarktTycoon.save`, `supermarktTycoon.save.backup`.
+
+## Arcade
+
+When the game runs over http(s), a **← Arcade** button appears at the top left next to the title (and a link at the bottom of the Options panel) that leads back to `index.html`.
+Opened locally (file://) these are hidden. In the arcade the game is listed as `supermarkt_tycoon.html` in the `GAMES` list of `index.html`.
 
 ## Changelog
 
-### 3.6.1 (11-12-2026)
+### 3.7.0 (2026-12-11) – Dutch and English
 
-- **Mandje terugzetten.** Na het afrekenen lopen klanten met hun tas en het lege mandje (of de lege kar) naar buiten, zetten het terug bij de ingang en lopen dan pas weg.
+- **Bilingual.** The game is available in Dutch and English. Under Options there is a button to switch (🌐 English / 🌐 Nederlands); the game saves, reloads and continues where you were.
+- **The default language follows the browser:** a Dutch browser starts in Dutch, any other in English. Your choice under Options is remembered. Add `?lang=en` or `?lang=nl` to the address to force a language.
+- **Everything is translated:** menus, products, fixtures, upgrades, missions, events, notifications, the daily summary and the lettering on the shop front. In English, amounts are shown as € 1,234.50.
+- Proper names stay as they are: the title Supermarkt Tycoon, the names of staff and the supplier Van Dijk. Messages already in the log stay in the language they were written in.
+- It is still a single file, though a larger one (about 690 KB), because it contains both languages.
 
-### 3.6.0 (11-12-2026)
+### 3.6.1 (2026-12-11)
 
-- **Mandjes bij de ingang.** Links van de ingang staan buiten de winkelmandjes: rode handmandjes, na de upgrade blauwe rolmanden en uiteindelijk een rek met winkelwagens. Klanten lopen er eerst langs om er een te pakken en gaan dan pas naar binnen; tot dat moment lopen ze met lege handen.
+- **Returning the basket.** After paying, customers walk out with their bag and the empty basket (or trolley), put it back at the entrance and only then walk away.
 
-### 3.5.2 (10-12-2026)
+### 3.6.0 (2026-12-11)
 
-- Telefoon: het beeld schuift niet meer mee als je iets aantikt. Het blad valt er gewoon overheen en na het sluiten staat het speelveld nog precies waar het stond.
+- **Baskets at the entrance.** Outside, to the left of the entrance, stand the shopping baskets: red hand baskets, blue trolley baskets after the upgrade and finally a bay of shopping trolleys. Customers walk past it first to take one and only then go inside; until that moment they walk empty-handed.
 
-### 3.5.1 (10-12-2026)
+### 3.5.2 (2026-12-10)
 
-- **Statusbalk op de telefoon in twee rijen** (staand): boven kas, niveau, reputatie, tevredenheid, klanten en gebeurtenissen; daaronder de dag, de klok en Start dag of de snelheidsknoppen. Alles past nu zonder vegen.
-- **Geflikker op de telefoon aangepakt.** Alle sprites staan nu samen op een paar grote bladen in plaats van elk op een eigen plaatje. Een telefoon hoeft daardoor per beeld nog maar een handvol plaatjes te verwerken in plaats van honderden. Blijft het flikkeren, zet dan onder Opties de sprites uit en laat het weten.
+- Phone: the view no longer moves when you tap something. The sheet simply slides over it, and after closing the playing field is exactly where it was.
 
-### 3.5.0 (10-12-2026) – mobiel
+### 3.5.1 (2026-12-10)
 
-- **Telefoonindeling.** Op een smal of laag scherm schakelt het spel vanzelf over: een smalle statusbalk boven (42 px), de knoppen in één rij onderaan (52 px, opzij te vegen) en daartussen alleen speelveld. Liggend staan de knoppen links en het paneel rechts.
-- **Panelen als blad.** Een paneel schuift van onderen over de helft van het scherm; met ⇕ maak je het groot of klein.
-- **Aanraakbediening.** Slepen met één vinger schuift het beeld, knijpen met twee vingers zoomt, tikken is klikken.
-- **Bouwen op een telefoon.** Het blad verdwijnt en je krijgt een bouwbalk: tik waar het meubel moet komen, en tik op *Plaats* (of nog eens op dezelfde plek). *Draai* draait, *Klaar* stopt.
-- **Statusbalk.** Kas en niveau staan vooraan; de rest (reputatie, tevredenheid, klanten, gebeurtenissen, dag) vind je door de balk opzij te vegen. Vóór de dag begint staat er Start dag, daarna de snelheidsknoppen.
-- Op een computer is niets veranderd.
+- **Status bar on the phone in two rows** (portrait): cash, level, reputation, satisfaction, customers and events on top; below them the day, the clock and Start day or the speed buttons. Everything now fits without swiping.
+- **Flickering on the phone addressed.** All sprites now sit together on a few large sheets instead of each on its own image. A phone therefore only has to handle a handful of images per frame instead of hundreds. If it still flickers, switch the sprites off under Options and let me know.
 
-### 3.4.1 (10-12-2026)
+### 3.5.0 (2026-12-10) – mobile
 
-- **Sneltoetsen erbij:** V vult het schap onder je muis bij (of het geselecteerde schap). O bestellen, P prijzen, T personeel, F financiën, W winkel, M missies. Het hele lijstje staat onder Opties.
+- **Phone layout.** On a narrow or low screen the game switches automatically: a slim status bar at the top (42 px), the buttons in one row at the bottom (52 px, swipe sideways) and nothing but playing field in between. In landscape the buttons are on the left and the panel on the right.
+- **Panels as a sheet.** A panel slides up over half of the screen; use ⇕ to make it large or small.
+- **Touch controls.** Dragging with one finger moves the view, pinching with two fingers zooms, tapping is clicking.
+- **Building on a phone.** The sheet disappears and you get a build bar: tap where the fixture should go, then tap *Place* (or tap the same spot again). *Rotate* rotates, *Done* stops.
+- **Status bar.** Cash and level come first; the rest (reputation, satisfaction, customers, events, day) is found by swiping the bar sideways. Before the day starts it shows Start day, after that the speed buttons.
+- Nothing has changed on a computer.
 
-### 3.4.0 (10-12-2026)
+### 3.4.1 (2026-12-10)
 
-- **Klanten winkelen slimmer.** Ze werken hun lijstje niet meer op volgorde af, maar pakken steeds het product dat het dichtst bij is. Koelwaren komen daarna en diepvries als laatste. Wat op dat moment op is, bewaren ze tot het eind, zodat het intussen bijgevuld kan zijn. Een logische indeling (wat vaak samen gekocht wordt bij elkaar, koeling en vriezer richting de kassa) levert nu kortere looproutes op.
-- **Niveaus gaan langzamer.** Een nieuw niveau komt nu kort vóór het geld voor de volgende stap, in plaats van dagen eerder. In de testruns: niveau 3 rond dag 9–10 (was dag 4), niveau 5 rond dag 18–19 (was dag 13), niveau 7 rond dag 36 (was dag 25). Je huidige niveau blijft staan; alleen het volgende duurt langer.
+- **More keyboard shortcuts:** V restocks the shelf under your mouse (or the selected shelf). O order, P prices, T staff, F finance, W shop, M missions. The full list is under Options.
 
-### 3.3.0 (30-11-2026)
+### 3.4.0 (2026-12-10)
 
-- **Magazijn uitbreiden.** Magazijnstelling, koelcel en vriescel zijn net als de schappen twee keer uit te breiden. Klik erop en kies *Uitbreiden*: stelling 160 → 256 → 384 stuks, koelcel 200 → 320 → 480, vriescel 160 → 256 → 384. De eerste stap kan vanaf niveau 3, de tweede vanaf niveau 6, voor 60% en daarna 120% van de aanschafprijs. Het kost geen extra vloer en elke stap geeft een gouden ster.
+- **Customers shop smarter.** They no longer work through their list in order but always take the product that is nearest. Chilled goods come after that and frozen food last. Whatever is sold out at that moment they leave until the end, so it may have been restocked in the meantime. A logical layout (things often bought together placed together, chiller and freezer towards the checkout) now gives shorter walking routes.
+- **Levels go more slowly.** A new level now arrives shortly before the money for the next step, instead of days earlier. In the test runs: level 3 around day 9–10 (was day 4), level 5 around day 18–19 (was day 13), level 7 around day 36 (was day 25). Your current level stays; only the next one takes longer.
 
-### 3.2.1 (30-11-2026)
+### 3.3.0 (2026-11-30)
 
-- Annuleren geeft je bestelruimte van vandaag nu ook terug bij een bestelling die je in een oudere versie had geplaatst.
+- **Expanding the stockroom.** The storage rack, cold room and freezer room can be expanded twice, just like the shelves. Click one and choose *Expand*: rack 160 → 256 → 384 items, cold room 200 → 320 → 480, freezer room 160 → 256 → 384. The first step is available from level 3, the second from level 6, for 60% and then 120% of the purchase price. It takes no extra floor space and every step adds a gold star.
 
-### 3.2.0 (30-11-2026)
+### 3.2.1 (2026-11-30)
 
-- **Bestelling annuleren.** Onder Bestellen staat bij elke bestelling die nog onderweg is een knop *Annuleren*. Je krijgt de inkoopwaarde terug min 15% annuleringskosten (minstens € 10); de bezorgkosten ben je kwijt. Had je vandaag besteld, dan komt ook je bestelruimte van vandaag weer vrij.
-- **Ruimere levertijden bij de gewone leveranciers.** Vóór 08:00 besteld komt om 09:00 binnen, ook als je de dag al gestart hebt (dat kon eerst alleen vóór het starten). Tussen 08:00 en 11:00 besteld komt drie uur later. Daarna wordt het morgen 07:00. Spoed blijft 45 minuten.
-- Het besteladvies rekent met de dag waarop de levering echt binnenkomt.
+- Cancelling now also gives back today's order capacity for an order you placed in an older version.
 
-### 3.1.1 (29-11-2026)
+### 3.2.0 (2026-11-30)
 
-- Bouwmenu: Reuzenproduct en Seizoensdecoratie tonen nu direct hun plaatje (dat verscheen pas na een klik).
+- **Cancelling an order.** Under Order, every order that is still on its way has a *Cancel* button. You get the purchase value back minus a 15% cancellation fee (at least € 10); the delivery fee is lost. If you ordered today, today's order capacity is freed up again as well.
+- **More generous delivery times from the regular suppliers.** Ordered before 08:00 arrives at 09:00, even if you have already started the day (previously that only worked before starting). Ordered between 08:00 and 11:00 arrives three hours later. After that it becomes tomorrow at 07:00. Express remains 45 minutes.
+- The order suggestion uses the day on which the delivery actually arrives.
 
-### 3.1.0 (29-11-2026) – decoratie en verlichting
+### 3.1.1 (2026-11-29)
 
-- **Reuzenproduct** (Bouwen → decoratie, niveau 3, € 350): een reusachtige banaan, kaas of fles op een podium. Klik erop en kies het product; dat verkoopt 35% beter. Sfeer +2.
-- **Spot boven een schap** (klik op een schap, niveau 4, € 180): het product in dat schap verkoopt 20% beter en de sfeer stijgt met 1.
-- **Seizoensdecoratie** (niveau 3, € 260): verandert vanzelf mee: paastakken in de lente, een strandparasol in de zomer, pompoenen in de herfst en een kerstboom in de winter. Seizoensproducten verkopen 30% beter. Sfeer +3.
-- **Lichtreclame** (upgrade, niveau 4, € 1.800): neonbuizen rond het naambord. 8% meer bezoekers, na 17:00 20%.
-- **Deurmat** (upgrade, niveau 2, € 150): op regendagen komt er veel minder modder binnen.
-- **Achtergrondmuziek** (upgrade, niveau 3, € 900): klanten hebben meer geduld in de rij. Je hoort een zacht deuntje zolang de winkel open is; onder Opties zet je dat uit zonder het effect te verliezen.
+- Build menu: Giant product and Seasonal decoration now show their picture straight away (it only appeared after a click).
 
-### 3.0.0 (29-11-2026) – één product per schap
+### 3.1.0 (2026-11-29) – decoration and lighting
 
-- **Elk schap bevat één product.** Er zijn zes schappen, allemaal één tegel groot: Schap droge waren, Drankenschap (nieuw, blauw), Broodschap, Groente- en fruitkrat, Koeling en Vrieskist. Dranken horen voortaan in het drankenschap. De middelgrote en grote schappen en de groentekraam zijn vervallen.
-- **Schappen uitbreiden.** Klik op een schap en kies *Uitbreiden*: van 30 naar 48 stuks (vanaf niveau 4) en daarna naar 72 stuks (vanaf niveau 8). Koeling en vrieskist gaan van 28 naar 45 en 67, het broodschap van 24 naar 38 en 58. Het kost 60% en daarna 120% van de aanschafprijs. Uitgebreide schappen krijgen een gouden ster per stap en liggen zichtbaar voller.
-- **Mandjes, grote manden, winkelwagens.** Klanten beginnen met een rood handmandje (hooguit 4 verschillende producten). Met de upgrade *Grote winkelmanden* (niveau 3, € 500) nemen ze er tot 8 mee, met *Winkelwagens* (niveau 6, € 2.200) tot 16. Je ziet het verschil in de winkel.
-- **Oude opslag wordt omgezet.** Een schap met meerdere producten wordt op dezelfde plek vervangen door losse schappen, met de voorraad erin. Had een schap meer producten dan tegels (groot schap, grote koeling, vrieskist), dan gaat de voorraad van het product dat niet meer past terug naar het magazijn en moet je er één schap bij kopen. Wie al niveau 3 of 6 was, krijgt de manden en wagens cadeau.
+- **Giant product** (Build → decoration, level 3, € 350): a giant banana, cheese or bottle on a podium. Click it and pick the product; it sells 35% better. Ambience +2.
+- **Spotlight above a shelf** (click a shelf, level 4, € 180): the product on that shelf sells 20% better and ambience rises by 1.
+- **Seasonal decoration** (level 3, € 260): changes by itself: Easter branches in spring, a beach parasol in summer, pumpkins in autumn and a Christmas tree in winter. Seasonal products sell 30% better. Ambience +3.
+- **Neon sign** (upgrade, level 4, € 1,800): neon tubes around the name sign. 8% more visitors, 20% after 17:00.
+- **Doormat** (upgrade, level 2, € 150): far less mud comes in on rainy days.
+- **Background music** (upgrade, level 3, € 900): customers are more patient in the queue. You hear a soft tune while the shop is open; under Options you can switch it off without losing the effect.
 
-### 2.4.0 (29-11-2026)
+### 3.0.0 (2026-11-29) – one product per shelf
 
-- **Regendagen maken de vloer vies.** Op een regendag (ongeveer eens per twee weken, en je ziet hem een dag vooraf in de voorspelling) komen klanten met natte, modderige schoenen binnen. Bij de ingang verschijnen natte voetstappen en er wordt ook verder in de winkel meer geknoeid. In de testdagen gaf dat 11 tot 18 vlekken op een dag, tegen 2 tot 6 op een droge dag. Een schoonmaker of zelf klikken houdt het bij.
-- **Regen in beeld:** buiten valt regen, de stoep spettert en klanten lopen met een paraplu naar de ingang.
-- **Bubbelgeluid bij schoonmaken**, zowel als je zelf een vlek wegklikt als wanneer de schoonmaker dat doet.
+- **Every shelf holds one product.** There are six shelves, each one tile in size: Dry goods shelf, Drinks shelf (new, blue), Bread shelf, Fruit & veg crate, Chiller and Chest freezer. Drinks now belong on the drinks shelf. The medium and large shelves and the produce stand are gone.
+- **Expanding shelves.** Click a shelf and choose *Expand*: from 30 to 48 items (from level 4) and then to 72 items (from level 8). The chiller and chest freezer go from 28 to 45 and 67, the bread shelf from 24 to 38 and 58. It costs 60% and then 120% of the purchase price. Expanded shelves get a gold star per step and look visibly fuller.
+- **Baskets, large baskets, trolleys.** Customers start with a red hand basket (at most 4 different products). With the *Large shopping baskets* upgrade (level 3, € 500) they take up to 8, with *Shopping trolleys* (level 6, € 2,200) up to 16. You can see the difference in the shop.
+- **Old saves are converted.** A shelf with several products is replaced in the same spot by separate shelves, with the stock inside. If a shelf held more products than it had tiles (large shelf, large chiller, freezer), the stock of the product that no longer fits goes back to the stockroom and you need to buy one more shelf. Anyone already at level 3 or 6 gets the baskets and trolleys for free.
 
-### 2.3.0 (29-11-2026)
+### 2.4.0 (2026-11-29)
 
-- **Twee nieuwe producten:** Thee (dranken) en Roomboter (zuivel). Beide afdelingen hebben nu zes producten, zodat ze netjes in gelijke schappen passen. In totaal zijn er 51 producten; de Hypermarkt mag ze alle 51 voeren.
-- **Klanten vragen niet meer om iets anders als je assortiment vol is.** Voer je zoveel producten als je formaat toelaat, dan komt niemand meer voor een product dat je niet hebt. Voer je er minder, dan zoekt af en toe een klant iets wat je wel zou kunnen bestellen (nooit iets wat nog op slot zit).
+- **Rainy days make the floor dirty.** On a rainy day (about once every two weeks, and you see it a day ahead in the forecast) customers come in with wet, muddy shoes. Wet footprints appear at the entrance and more gets spilled further into the shop as well. In the test days that gave 11 to 18 spills in a day, against 2 to 6 on a dry day. A cleaner, or clicking yourself, keeps up with it.
+- **Rain on screen:** rain falls outside, the pavement splashes and customers walk to the entrance with an umbrella.
+- **Bubble sound when cleaning**, both when you click a spill away yourself and when the cleaner does it.
 
-### 2.2.2 (29-11-2026)
+### 2.3.0 (2026-11-29)
 
-- Grafiek onder Financiën: de bedragen staan nu in een eigen kolom links, zodat de balken van de eerste dag er niet meer doorheen lopen.
+- **Two new products:** Tea (drinks) and Butter (dairy). Both departments now have six products, so they fit neatly on equal shelves. There are 51 products in total; the Hypermarket may stock all 51.
+- **Customers no longer ask for something else when your range is full.** If you stock as many products as your format allows, nobody comes for a product you do not have. If you stock fewer, a customer now and then looks for something you could order (never something that is still locked).
 
-### 2.2.1 (28-11-2026)
+### 2.2.2 (2026-11-29)
 
-- Het grote productplaatje midden op elk schapvak is weg; je ziet nu alleen de voorraad zelf. Is een vak leeg, dan staat er een vaag plaatje van het product, zodat je nog ziet wat er hoort te liggen.
+- Chart under Finance: the amounts now have their own column on the left, so the bars of the first day no longer run through them.
 
-### 2.2.0 (28-11-2026) – alles als sprites
+### 2.2.1 (2026-11-28)
 
-- **Eigen productplaatjes.** Alle 49 producten hebben een eigen tekening: de banaan is een banaan, de wortel een wortel, en ook kaas, croissant, wc-papier, pizza, tulpen en de rest. Ze staan op de schappen, in de tekstballonnen van klanten en in de menu's (bestellen, prijzen, schap inrichten, klant- en personeelspaneel, dagoverzicht).
-- **Kassa's, zelfscankassa, magazijnstelling, koelcel, vriescel, plant, afvalbak, actiebord en sfeerlamp** zijn nu ook sprites.
-- De knop **Sprites aan/uit** onder Opties schakelt alles tegelijk, ook de plaatjes in de menu's.
-- Nog emoji: de knoppen links, de categorieën, meldingen en missies. De vloer, muren en gevel zijn nog getekend met code.
+- The large product picture in the middle of each shelf slot is gone; you now only see the stock itself. If a slot is empty, a faint picture of the product is shown, so you can still see what belongs there.
 
-### 2.1.0 (28-11-2026) – proef met sprites
+### 2.2.0 (2026-11-28) – everything as sprites
 
-- **Klanten en personeel als sprites.** Elk poppetje is nu een SVG-tekening in plaats van losse getekende vormen: drie kijkrichtingen (voor, achter, opzij), een loopanimatie, zes kapsels, een gezicht, en voor personeel een pet en schort. Dieven houden hun capuchon en zonnebril.
-- **Schappen als sprites.** Gondelschap met prijsrail, houten krat en kraam, broodrek met rieten manden, koeling en vriezer. De voorraad bestaat uit productplaatjes per soort (fruit, brood, fles, pak, zak, schaaltje, doos) in de kleur van het product.
-- **Aan/uit-knop** onder Opties ("Sprites aan/uit"), zodat je oud en nieuw kunt vergelijken. De keuze wordt met je spel opgeslagen.
-- Nog niet omgezet: kassa's, magazijnstellingen, decoratie, de winkel zelf en de emoji op de schappen en in de menu's.
-- Het spel blijft één HTML-bestand; de sprites zitten erin.
+- **Dedicated product pictures.** All 49 products have their own drawing: the banana is a banana, the carrot a carrot, and likewise cheese, croissant, toilet paper, pizza, tulips and the rest. They appear on the shelves, in customers' speech bubbles and in the menus (ordering, prices, stocking a shelf, customer and staff panels, daily summary).
+- **Checkouts, self-checkout, storage rack, cold room, freezer room, plant, bin, promotion board and mood lamp** are now sprites as well.
+- The **Sprites on/off** button under Options switches everything at once, including the pictures in the menus.
+- Still emoji: the buttons on the left, the categories, notifications and missions. The floor, walls and shop front are still drawn with code.
 
-### 2.0.0 (28-11-2026)
+### 2.1.0 (2026-11-28) – sprite trial
 
-Grote ronde op basis van een paar uur speelervaring.
+- **Customers and staff as sprites.** Every figure is now an SVG drawing instead of separately drawn shapes: three viewing directions (front, back, side), a walking animation, six hairstyles, a face, and for staff a cap and apron. Thieves keep their hood and sunglasses.
+- **Shelves as sprites.** Gondola shelf with price rail, wooden crate and stand, bread rack with wicker baskets, chiller and freezer. The stock consists of product pictures per type (fruit, bread, bottle, carton, bag, tray, box) in the colour of the product.
+- **On/off button** under Options ("Sprites on/off"), so you can compare old and new. The choice is saved with your game.
+- Not yet converted: checkouts, storage racks, decoration, the shop itself and the emoji on the shelves and in the menus.
+- The game remains a single HTML file; the sprites are inside it.
 
-- **Klein beginnen, 9 formaten.** Je start als marktkraam met vijf producten en groeit in acht stappen door: Marktkraam → Kiosk → Buurtwinkel → Buurtsuper → Supermarkt → Grote supermarkt → Stadssupermarkt → Megamarkt → Hypermarkt. Elk formaat heeft een eigen uiterlijk, huur, klantenstroom en personeelsplafond. Het overzicht staat onder **Winkel**.
-- **Maximaal aantal producten per formaat:** 5, 8, 12, 17, 23, 30, 37, 44 en 49 (alles). De teller staat bij **Prijzen**. Een product wisselen mag altijd.
-- **Schappen in drie maten:** klein (1 vak), middelgroot (2 vakken) en groot (4 vakken). Koelingen ook in klein, middelgroot en groot.
-- **Groentekrat per groente:** een losse krat van één tegel met één soort groente of fruit. De grote groentekraam (2×2, vier soorten) blijft bestaan vanaf niveau 3.
-- **Minder snel rijk.** Formaten, meubels, upgrades en lonen zijn duurder, de bank leent minder en uitbreiden kost echt sparen. In de testruns haalt een goede speler de Supermarkt rond dag 35 en de Stadssupermarkt rond dag 70; het volledige assortiment kan pas in de Hypermarkt.
-- **Missies:** 41 stuks met hogere doelen en kleinere beloningen. Alle missies tellen altijd mee, ook als ze nog niet in beeld staan.
-- **Winkeldieven herkenbaar:** donkere hoodie met capuchon en een zonnebril. Zodra iemand met een volle kar langs de kassa loopt krijg je een melding en een ❗ boven het hoofd (🚨 met camera's). Dieven lopen iets langzamer weg, zodat je tijd hebt om te klikken. Af en toe draagt een gewone klant ook een capuchon, dus kijk naar de zonnebril.
-- **Drukte geleidelijker.** De klantenstroom loopt vloeiend op en af in plaats van in pieken, en mensen die een lange rij zien lopen door ("voorbijgangers" in het dagoverzicht) in plaats van boos in de winkel te gaan staan. Klanten hebben meer geduld in de rij en de kassa's werken sneller.
-- **85% tevredenheid is haalbaar.** Klanten kiezen hun boodschappen uit wat jij voert; alleen af en toe zoekt iemand iets wat je niet hebt, vaker als je minder voert dan je formaat toelaat. Sfeer (planten, lampen, renovatie), volle schappen en een schone vloer tillen je boven de 85%.
-- **Jij staat zelf in de zaak.** De eigenaar (gouden pet) doet gratis de kassa en het vullen tot je personeel aanneemt.
-- **Oude opslag blijft werken.** Een spel uit versie 1 wordt ingeladen als Supermarkt (formaat 5 van 9) met de inrichting zoals je die had. Wil je de marktkraam zien, begin dan een nieuw spel via Opties.
+### 2.0.0 (2026-11-28)
 
-### 1.1.0 (26-11-2026)
+A big round based on a few hours of play.
 
-- **Klanten aanklikken:** een klik op een klant opent een paneel dat open blijft staan terwijl de klant doorloopt. Je ziet wat hij doet, zijn boodschappenlijst met per product de uitkomst (gepakt, uitverkocht, te duur, niet in assortiment), zijn mandje, budget, geduld, wachttijd en klachten. De gekozen klant krijgt een gele ring en een pijl.
-- **Medewerkers aanklikken:** paneel met wat de medewerker nu doet, energie, ervaring, wat hij draagt en wat hij vandaag gedaan heeft. Je kunt daar direct de functie wijzigen, opslag geven, trainen, met pauze sturen of ontslaan.
-- **Magazijninhoud:** klik op een magazijnstelling, koelcel of vriescel en je ziet per product hoeveel er ligt (alle stellingen samen, de voorraad wordt niet per meubel bijgehouden), de houdbaarheid van de oudste partij en wat er onderweg is.
-- **Winkeldieven betrappen:** een dief laadt meer in dan zijn budget en loopt met een volle kar langs de kassa's naar de uitgang. Klik hem aan en kies *Aanspreken op diefstal*: de spullen gaan terug en je int € 50 boete. Zenuwachtige klanten tonen af en toe 👀, maar dat is geen bewijs: een eerlijke klant beschuldigen kost reputatie.
-- **Nieuwe functie Beveiliger** (vanaf niveau 3): loopt wacht bij de uitgang en rent achter vluchtende dieven aan.
-- **Beveiligingscamera's aangepast:** 60% minder dieven (was 80%) en vluchtende dieven worden rood gemarkeerd met een melding.
-- Dieven komen vanaf dag 2 en iets vaker dan voorheen (2,5% van de klanten, was 2%); elke ontsnapte dief wordt nu gemeld. De dagsamenvatting toont hoeveel dieven betrapt en ontsnapt zijn.
-- Nieuwe missie: betrap 5 winkeldieven.
-- Poppetjes zijn makkelijker aan te klikken (ruimere marge, de dichtstbijzijnde wint).
+- **Starting small, 9 formats.** You start as a market stall with five products and grow in eight steps: Market stall → Kiosk → Corner shop → Mini-market → Supermarket → Large supermarket → City supermarket → Megastore → Hypermarket. Each format has its own look, rent, footfall and staff ceiling. The overview is under **Shop**.
+- **Maximum number of products per format:** 5, 8, 12, 17, 23, 30, 37, 44 and 49 (everything). The counter is under **Prices**. Swapping a product is always allowed.
+- **Shelves in three sizes:** small (1 slot), medium (2 slots) and large (4 slots). Chillers also in small, medium and large.
+- **A crate per vegetable:** a separate one-tile crate with one kind of fruit or vegetable. The large produce stand (2×2, four kinds) remains available from level 3.
+- **Getting rich less quickly.** Formats, fixtures, upgrades and wages cost more, the bank lends less and expanding really takes saving up. In the test runs a good player reaches the Supermarket around day 35 and the City supermarket around day 70; the full range is only possible in the Hypermarket.
+- **Missions:** 41 of them, with higher targets and smaller rewards. All missions always count, even when they are not yet on screen.
+- **Shoplifters are recognisable:** a dark hoodie with the hood up and sunglasses. As soon as someone walks past the checkout with a full basket you get a notification and a ❗ above his head (🚨 with cameras). Thieves walk away a little more slowly, so you have time to click. Now and then an ordinary customer wears a hood too, so look for the sunglasses.
+- **Crowds build more gradually.** The stream of customers rises and falls smoothly instead of in peaks, and people who see a long queue walk on ("passers-by" in the daily summary) instead of standing angrily in the shop. Customers are more patient in the queue and the checkouts work faster.
+- **85% satisfaction is achievable.** Customers choose their shopping from what you stock; only now and then does someone look for something you do not have, more often if you stock less than your format allows. Ambience (plants, lamps, renovation), full shelves and a clean floor lift you above 85%.
+- **You work in the shop yourself.** The owner (gold cap) runs the checkout and restocks for free until you hire staff.
+- **Old saves keep working.** A game from version 1 is loaded as a Supermarket (format 5 of 9) with the layout as you had it. If you want to see the market stall, start a new game via Options.
 
-### 1.0.2 (26-11-2026)
+### 1.1.0 (2026-11-26)
 
-- Eigen favicon: een wit winkelwagentje met boodschappen op een oranjerood vlak. Het icoon zit in het HTML-bestand zelf, dus er is geen los bestand nodig.
+- **Clicking customers:** a click on a customer opens a panel that stays open while the customer walks on. You see what he is doing, his shopping list with the outcome per product (picked, sold out, too expensive, not in the range), his basket, budget, patience, waiting time and complaints. The chosen customer gets a yellow ring and an arrow.
+- **Clicking employees:** a panel with what the employee is doing now, energy, experience, what he is carrying and what he has done today. From there you can change the role, give a raise, train, send on a break or dismiss.
+- **Stockroom contents:** click a storage rack, cold room or freezer room and you see how much of each product is stored (all racks together; stock is not tracked per unit), the shelf life of the oldest batch and what is on its way.
+- **Catching shoplifters:** a thief loads more than his budget and walks past the checkouts to the exit with a full basket. Click him and choose *Confront about theft*: the goods go back and you collect a € 50 fine. Nervous customers occasionally show 👀, but that is no proof: accusing an honest customer costs reputation.
+- **New role Security guard** (from level 3): keeps watch at the exit and runs after fleeing thieves.
+- **Security cameras adjusted:** 60% fewer thieves (was 80%) and fleeing thieves are marked in red with a notification.
+- Thieves appear from day 2 and slightly more often than before (2.5% of customers, was 2%); every thief who escapes is now reported. The daily summary shows how many thieves were caught and how many escaped.
+- New mission: catch 5 shoplifters.
+- Figures are easier to click (wider margin, the nearest one wins).
 
-### 1.0.1 (25-11-2026)
+### 1.0.2 (2026-11-26)
 
-- Knop **← Speelhal** linksboven in beeld, zichtbaar als het spel via http(s) draait.
-- Toegevoegd aan de Speelhal (`index.html`) met een eigen affiche.
-- Bovenbalk compacter, zodat de knop Start dag ook in een smal venster (vanaf 980 px) in beeld blijft. XP staat nu als percentage in de balk; de exacte stand staat in de tooltip.
+- A dedicated favicon: a white shopping trolley with groceries on an orange-red square. The icon is inside the HTML file itself, so no separate file is needed.
 
-### 1.0.0 (25-11-2026)
+### 1.0.1 (2026-11-25)
 
-- Eerste versie.
-- Winkel bouwen op een raster: schappen, groentekraam, broodrek, koelingen, vrieskist, kassa's, zelfscankassa's, magazijnstellingen, koel- en vriescel, decoratie en verlichting. Verplaatsen, draaien en verkopen.
-- 51 producten in 10 categorieën met inkoopprijs, verkoopprijs, houdbaarheid, populariteit en marge.
-- Bestellen bij 4 leveranciers met levertijd, bestelcapaciteit en besteladvies.
-- Klanten met boodschappenlijst, budget, voorkeur, geduld en wachttolerantie die zichtbaar door de winkel lopen.
-- Bemande kassa's en zelfscankassa's met wachtrijen.
-- Personeel: kassamedewerkers, vakvullers, magazijnmedewerkers, schoonmakers en managers met loon, tempo, ervaring, energie en tevredenheid.
-- Financiën: omzet, kosten, resultaat, cashflow, grafiek, leningen en faillissement.
-- Dagcyclus met openingstijden, weekdagen, seizoenen, pauze en drie snelheden.
-- 15 upgrades, 4 winkeluitbreidingen, 4 marketingcampagnes, 13 soorten gebeurtenissen en 27 missies.
-- Opslaan, laden, reservekopie, exporteren, importeren en resetten.
+- **← Arcade** button at the top left of the screen, visible when the game runs over http(s).
+- Added to the arcade (`index.html`) with its own poster.
+- A more compact top bar, so the Start day button stays in view in a narrow window too (from 980 px). XP is now shown as a percentage in the bar; the exact figure is in the tooltip.
+
+### 1.0.0 (2026-11-25)
+
+- First version.
+- Building a shop on a grid: shelves, produce stand, bread rack, chillers, freezer, checkouts, self-checkouts, storage racks, cold and freezer room, decoration and lighting. Moving, rotating and selling.
+- 49 products in 10 categories with purchase price, selling price, shelf life, popularity and margin.
+- Ordering from 4 suppliers with delivery time, order capacity and order suggestions.
+- Customers with a shopping list, budget, preference, patience and queue tolerance who visibly walk through the shop.
+- Staffed checkouts and self-checkouts with queues.
+- Staff: cashiers, shelf stockers, stockroom workers, cleaners and managers with wage, speed, experience, energy and happiness.
+- Finance: revenue, costs, result, cash flow, chart, loans and bankruptcy.
+- A day cycle with opening hours, weekdays, seasons, pause and three speeds.
+- 15 upgrades, 4 shop expansions, 4 marketing campaigns, 13 kinds of events and 27 missions.
+- Saving, loading, backup, export, import and reset.
