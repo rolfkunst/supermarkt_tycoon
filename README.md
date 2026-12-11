@@ -36,11 +36,6 @@ Openen in een moderne desktopbrowser is genoeg. Geen server, installatie of inte
 - Bij Opties kun je de voortgang exporteren naar en importeren uit een `.json`-bestand.
 - Opslagsleutels: `supermarktTycoon.save`, `supermarktTycoon.save.backup`.
 
-## Speelhal
-
-Draait het spel via http(s), dan staat linksboven naast de titel de knop **← Speelhal** (en onderaan het paneel Opties een link) terug naar `index.html`.
-Lokaal geopend (file://) zijn die verborgen. In de Speelhal staat het spel als `supermarkt_tycoon.html` in de lijst `GAMES` van `index.html`.
-
 ## Changelog
 
 ### 3.6.1 (11-12-2026)
