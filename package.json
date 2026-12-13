@@ -1,6 +1,6 @@
 {
   "name": "supermarkt-tycoon",
-  "version": "3.8.0",
+  "version": "3.9.0",
   "private": true,
   "description": "Supermarket management game in a single HTML file (Dutch and English).",
   "scripts": {

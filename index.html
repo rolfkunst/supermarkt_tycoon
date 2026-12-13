@@ -402,7 +402,7 @@ ol.help li{margin:3px 0}
 // taal van deze bundel: de lader zet window.__ST_LANG voordat het spel start
 const LANG = (typeof window !== 'undefined' && window.__ST_LANG) || 'nl', NL = LANG === 'nl';
 const DEC = NL ? ',' : '.', THO = NL ? '.' : ',';        // decimaalteken en duizendtalscheiding
-const VERSION = '3.8.0';
+const VERSION = '3.9.0';
 const SAVE_KEY = 'supermarktTycoon.save';
 const SAVE_BACKUP_KEY = 'supermarktTycoon.save.backup';
 const SAVE_CORRUPT_KEY = 'supermarktTycoon.save.corrupt';
@@ -442,6 +442,15 @@ const SEASONS = [
   { n: 'Lente', icon: '🌷' }, { n: 'Zomer', icon: '☀️' }, { n: 'Herfst', icon: '🍂' }, { n: 'Winter', icon: '❄️' }
 ];
 const SEASON_DAYS = 7;
+
+/* Parkeerplaats: een rij vakken tussen de stoep en de straat. */
+const PARK_D = 2.0, BAY_W = 1.2;      // diepte van de strook en breedte van één vak, in tegels
+// uitbreidingen: aantal plekken, prijs en het winkelformaat dat je minstens moet hebben
+const PARK_LV = [{ n: 3 }, { n: 5, cost: 300, exp: 1 }, { n: 8, cost: 750, exp: 2 }, { n: 12, cost: 1600, exp: 3 }, { n: 17, cost: 3400, exp: 4 }, { n: 23, cost: 6500, exp: 5 }, { n: 30, cost: 12000, exp: 6 }, { n: 38, cost: 20000, exp: 7 }];
+const CAR_SHARE = [0.12, 0.16, 0.2, 0.25, 0.3, 0.36, 0.42, 0.48, 0.54];      // deel van de klanten dat met de auto komt, per winkelformaat
+const PARK_FEES = [0, 0.5, 1, 1.5, 2], PARK_FEE_EXP = 5;      // parkeergeld kan vanaf de Grote supermarkt
+const CAR_COLS = ['#d84a3f', '#3d6fd6', '#f3f3ef', '#4c5260', '#f0b429', '#3aa76d', '#b9bec9', '#8a5fcf'];
+const CAR_EDGE = 17;      // zo ver buiten de winkel komen auto's het beeld in en uit
 
 const CATS = {
   agf:     { name: 'Groente & fruit', icon: '🥕', lvl: 1, color: '#5fb548' },
@@ -741,6 +750,18 @@ const eur = v => '€ ' + nf(Math.round(v), 0);
 const eur2 = v => '€ ' + nf(v, 2);
 const timeStr = t => { t = Math.max(0, Math.floor(t)); const h = Math.floor(t / 60) % 24, m = t % 60; return (h < 10 ? '0' : '') + h + ':' + (m < 10 ? '0' : '') + m; };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+/* ---------- parkeerplaats: waar liggen de vakken en de straat ---------- */
+const parkN = () => PARK_LV[S.park.lv].n;
+// de vakken liggen eerst voor de winkel (van links naar rechts); wat daar niet past komt er om en om rechts en links naast
+function bayX(k) {
+  const m = Math.floor(gw() / BAY_W), x0 = (gw() - m * BAY_W) / 2;
+  if (k < m) return x0 + (k + 0.5) * BAY_W;
+  const j = k - m, q = Math.floor(j / 2);
+  return j % 2 ? x0 - (q + 0.5) * BAY_W : x0 + (m + q + 0.5) * BAY_W;
+}
+const parkY = () => gh() + 2.7, streetY = () => gh() + 2.7 + PARK_D;
+const laneY = dir => streetY() + (dir < 0 ? 0.45 : 1.25);      // rechts houden: naar links op de bovenste rijstrook
+const carShare = () => CAR_SHARE[S.expansion] * (1 - 0.1 * S.park.fee);
 const season = d => Math.floor(((d || S.day) - 1) / SEASON_DAYS) % 4;
 // hoe hard een gewoon product in een seizoen loopt (1 = gewoon); echte seizoensproducten hebben hun eigen regel
 const seasonF = (p, se) => (p.sz && p.sz[se === undefined ? season() : se]) || 1;
@@ -762,7 +783,7 @@ const maxProducts = () => EXPANSIONS[S.expansion].maxProd;      // aantal versch
 /* ---------- nieuw spel ---------- */
 function freshToday() {
   return { rev: 0, cogs: 0, waste: 0, salaries: 0, rent: 0, energy: 0, marketing: 0, interest: 0, fines: 0, fees: 0, purchases: 0, invest: 0,
-    customers: 0, served: 0, happy: 0, lost: 0, satSum: 0, satN: 0, sold: {}, soldCat: {}, reasons: {}, miss: {}, cashStart: 0, stolen: 0, extra: 0, caught: 0, escaped: 0 };
+    customers: 0, served: 0, happy: 0, lost: 0, satSum: 0, satN: 0, sold: {}, soldCat: {}, reasons: {}, miss: {}, cashStart: 0, stolen: 0, extra: 0, caught: 0, escaped: 0, cars: 0, parkFull: 0, parkLost: 0, park: 0 };
 }
 function blankState() {
   const s = { v: SAVE_VERSION, day: 1, time: DAY_START, phase: 'prep', speed: 1, paused: false,
@@ -771,7 +792,7 @@ function blankState() {
     staff: [], cands: [], upgrades: {}, contracts: { std: true, spoed: true }, campaigns: [], missionsDone: {},
     stats: { customers: 0, rev: 0, soldCat: {}, bestRev: 0, bestProfit: 0, bestSat: 0, bestCats: 0, orders: 0, restocks: 0, daysNeg: 0, cleaned: 0, caught: 0, streak: 0, bestSatBig: 0 },
     today: freshToday(), history: [], events: [], nextEvents: [], spills: [], log: [], orderUsed: 0,
-    seen: {}, settings: { sound: true }, nextSpill: 1, nextOrder: 1, nextStaff: 1, lastSummary: null };
+    park: { lv: 0, fee: 0 }, seen: {}, settings: { sound: true }, nextSpill: 1, nextOrder: 1, nextStaff: 1, lastSummary: null };
   for (const p of P) { s.prices[p.id] = p.price; s.avgCost[p.id] = p.cost; }
   return s;
 }
@@ -797,7 +818,7 @@ function newGame() {
 }
 function resetRuntime() {
   Object.assign(R, { customers: [], cmap: new Map(), floats: [], parts: [], kq: {}, res: {}, assign: {}, fields: new Map(), qt: {}, reachObj: {}, omap: new Map(),
-    layoutV: (R.layoutV || 0) + 1, nextC: 1, spawnAcc: 0, ownerAcc: 0, powerOut: 0, mgr: 0, tickA: 0, tickB: 0, warnFull: false });
+    layoutV: (R.layoutV || 0) + 1, nextC: 1, cars: [], nextCar: 1, spawnAcc: 0, ownerAcc: 0, powerOut: 0, mgr: 0, tickA: 0, tickB: 0, warnFull: false });
 }
 
 /* ---------- raster ---------- */
@@ -1264,9 +1285,10 @@ function makeList(n, pref) {
 }
 
 /* ---------- klanten ---------- */
-function spawnCustomer() {
-  const h = gh(), side = Math.random() < 0.5 ? -1 : 1;
-  const n = clamp(rndi(2, 3 + Math.floor(S.level / 2)) + (Math.random() < 0.25 ? rndi(1, 3) : 0), 1, basketMax());
+function spawnCustomer(car) {      // car: de klant stapt uit deze geparkeerde auto; zonder car komt hij lopend
+  const h = gh(), side = car ? (bayX(car.bay) < ENT_X ? -1 : 1) : Math.random() < 0.5 ? -1 : 1;
+  let n = clamp(rndi(2, 3 + Math.floor(S.level / 2)) + (Math.random() < 0.25 ? rndi(1, 3) : 0), 1, basketMax());
+  if (car) n = Math.min(basketMax(), Math.ceil(n * 1.35));      // met de auto neem je meer mee
   const pref = pick(CAT_ORDER.filter(k => S.level >= CATS[k].lvl));       // voorkeurscategorie van deze klant
   const c = { id: R.nextC++, x: side < 0 ? -3 : gw() + 3, y: h + 1.75 + rnd(-0.2, 0.2), side,
     // eerst langs de mandjes links van de ingang, dan pas naar binnen
@@ -1285,8 +1307,69 @@ function spawnCustomer() {
   // uiterlijk: een dief draagt altijd een donkere capuchon en een zonnebril; een enkele eerlijke klant heeft ook een capuchon op
   c.hood = c.thief || Math.random() < 0.04; c.shades = c.thief;
   if (c.hood) c.shirt = pick(['#3b3f4a', '#2f3542', '#454a57']);
+  if (car) { c.car = car.id; c.x = bayX(car.bay) - 0.62; c.y = parkY() + 0.95; c.way.unshift({ x: c.x, y: h + 2.35 }); }
   R.customers.push(c); R.cmap.set(c.id, c);
   S.today.customers++;
+  return c;
+}
+/* ---------- auto's ---------- */
+function freeBay() { const used = {}; for (const a of R.cars) if (a.bay >= 0) used[a.bay] = 1; for (let k = 0, n = parkN(); k < n; k++) if (!used[k]) return k; return -1; }
+function spawnCar(bay) {
+  const dir = Math.random() < 0.5 ? 1 : -1;
+  const car = { id: R.nextCar++, bay, dir, x: dir > 0 ? -CAR_EDGE : gw() + CAR_EDGE, y: laneY(dir), a: dir > 0 ? 0 : Math.PI, st: bay < 0 ? 'pass' : 'in', t: 0, u: 0, col: rndi(0, CAR_COLS.length - 1), kind: Math.random() < 0.28 ? 1 : 0, cid: 0 };
+  R.cars.push(car); return car;
+}
+function arriveByCar() {
+  const k = freeBay();
+  if (k >= 0) { spawnCar(k); S.today.cars++; return; }
+  S.today.parkFull++;
+  if (Math.random() < 0.5) { spawnCustomer(); return; }        // parkeert ergens verderop en komt lopen
+  spawnCar(-1); S.today.parkLost++;                             // rijdt door naar een andere winkel
+}
+const CAR_R = 1.7;        // zo ver vóór het vak begint de bocht
+const carLen = car => 0.82 * (CAR_R + laneY(car.dir) - parkY() - 1.02);
+function carPath(car, u) {        // vloeiende bocht van de rijstrook het vak in (en achteruit er weer uit)
+  const bx = bayX(car.bay), ly = laneY(car.dir), py = parkY() + 1.02, x0 = bx - car.dir * CAR_R, v = 1 - u;
+  return { x: v * v * x0 + (1 - v * v) * bx, y: (1 - u * u) * ly + u * u * py, a: Math.atan2(2 * u * (py - ly), 2 * v * (bx - x0)) };
+}
+function updCar(car, dt) {
+  car.t += dt;
+  const V = 3.2;
+  switch (car.st) {
+    case 'in': {
+      if (S.phase !== 'open') { car.st = 'pass'; car.bay = -1; car.said = true; break; }        // de winkel sluit: doorrijden
+      const x0 = bayX(car.bay) - car.dir * CAR_R, d = (x0 - car.x) * car.dir;
+      car.x += car.dir * Math.min(V, 1.1 + d * 1.5) * dt;        // afremmen voor de bocht
+      if ((x0 - car.x) * car.dir <= 0) { car.x = x0; car.st = 'turn'; car.u = 0; }
+      break;
+    }
+    case 'turn':
+      car.u = Math.min(1, car.u + 1.7 * dt / carLen(car)); Object.assign(car, carPath(car, car.u));
+      if (car.u >= 1) { car.st = 'parked'; car.t = 0; }
+      break;
+    case 'parked':
+      if (!car.cid) { if (car.t > 0.35) { if (S.phase === 'open') car.cid = spawnCustomer(car).id; else { car.st = 'load'; car.t = 0; } } }
+      else if (!R.cmap.has(car.cid)) { car.st = 'load'; car.t = 0; }        // de klant is weer ingestapt
+      break;
+    case 'load': if (car.t > 0.45) car.st = 'back'; break;
+    case 'back': {
+      // even wachten als er net een auto langs het vak rijdt
+      if (car.u >= 1 && R.cars.some(o => o !== car && (o.st === 'in' || o.st === 'out' || o.st === 'pass') && Math.abs(o.x - bayX(car.bay)) < 3.4)) break;
+      car.u = Math.max(0, car.u - 1.4 * dt / carLen(car)); Object.assign(car, carPath(car, car.u));
+      if (car.u <= 0) { car.st = 'out'; car.bay = -1; car.a = car.dir > 0 ? 0 : Math.PI; car.y = laneY(car.dir); }
+      break;
+    }
+    default: {        // 'out' en 'pass': over de straat het beeld uit
+      let v = V;
+      if (car.st === 'pass' && !car.said) {        // parkeerplaats vol: afremmen, kijken, en toch maar doorrijden
+        const d = (car.x - (ENT_X + 1)) * car.dir;
+        if (d > -5) v = 1.4;
+        if (d > -1) { car.said = true; FX.float(car.x, car.y - 0.5, '🅿️ Vol!', '#ffd24d'); }
+      }
+      car.x += car.dir * v * dt;
+      if ((car.x - (car.dir > 0 ? gw() + CAR_EDGE : -CAR_EDGE)) * car.dir >= 0) car.gone = true;
+    }
+  }
 }
 /* Strafpunten voor ontbrekende of te dure producten, begrensd per klant */
 function penal(c, v) { const room = 30 - (c.pen || 0); v = Math.min(v, Math.max(0, room)); c.pen = (c.pen || 0) + v; c.sat -= v; }
@@ -1590,6 +1673,12 @@ function updCustomer(c, dt) {
         c.way = [{ x: ENT_X + 1.5, y: h + 1.5 + rnd(-0.15, 0.15) }, { x: (Math.random() < 0.5 ? -3.5 : gw() + 3.5), y: h + 1.75 + rnd(-0.2, 0.2) }];
         // wie heeft afgerekend, zet eerst het mandje terug bij de ingang
         if (c.paid && c.bk) c.way.splice(1, 0, { x: ENT_X - 0.95 + rnd(-0.3, 0.3), y: h + 1.8 + rnd(-0.05, 0.08), ret: true });
+        const car = c.car && R.cars.find(a => a.id === c.car);
+        if (car) {        // terug naar de auto in plaats van de straat uit lopen
+          const bx = bayX(car.bay) - 0.62;
+          c.way.splice(c.way.length - 1, 1, { x: bx, y: h + 2.35 }, { x: bx, y: parkY() + 0.95 });
+          if (S.park.fee) { S.cash = r2(S.cash + S.park.fee); S.today.park = r2((S.today.park || 0) + S.park.fee); }
+        }
       }
       break;
     }
@@ -2130,16 +2219,25 @@ function checkMissions() {
 }
 
 /* ---------- gebeurtenissen ---------- */
+// In elk seizoen valt er minstens één dag regen (in de winter: sneeuw). De dag wordt per seizoen één keer geloot.
+function wetDay(day) {
+  const b = Math.floor((day - 1) / SEASON_DAYS);
+  if (!S.wet || S.wet.b !== b) { const lo = Math.max(day, b * SEASON_DAYS + 1, 3), hi = (b + 1) * SEASON_DAYS; S.wet = { b, d: lo + Math.floor(Math.random() * (hi - lo + 1)) }; }
+  return S.wet.d;
+}
 function rollEvents(day) {
   const out = [];
   if (day < 3) return out;
+  if (wetDay(day) === day) out.push({ id: season(day) === 3 ? 'sneeuw' : 'regen', vis: 0.75 });
+  const wet = out.length > 0;
   const se = season(day), hasCool = S.objs.some(o => FURN[o.type].disp === 'koel' || FURN[o.type].disp === 'vries');
-  const defs = [['hype', 10], ['buurt', 8], ['feestdag', 5], ['hitte', se === 1 ? 8 : se === 0 ? 2 : 0], ['regen', se === 3 ? 3 : se === 2 ? 13 : se === 1 ? 7 : 10], ['sneeuw', se === 3 ? 9 : 0], ['concurrent', 6],
+  const defs = [['hype', 10], ['buurt', 8], ['feestdag', 5], ['hitte', wet ? 0 : se === 1 ? 8 : se === 0 ? 2 : 0], ['regen', wet ? 0 : se === 3 ? 1 : se === 2 ? 4 : se === 1 ? 1.5 : 2], ['sneeuw', wet || se !== 3 ? 0 : 2],      // de vaste natte dag is er al; een tweede komt af en toe voor ['concurrent', 6],
     ['storing', hasCool ? (S.upgrades.eco ? 5 : 10) : 0], ['ziek', hired() > 1 ? 8 : 0], ['controle', 8], ['terugroep', 5], ['stroom', 5], ['lekkage', 7], ['vertraging', 6]];
   let n = Math.random() < 0.62 ? 1 : 0;
   if (n && day > 6 && Math.random() < 0.2) n = 2;
   for (let i = 0; i < n; i++) {
-    const pool = defs.filter(d => d[1] > 0 && !out.some(e => e.id === d[0]));
+    const dry = out.some(e => e.id === 'hitte'), rained = out.some(e => e.id === 'regen' || e.id === 'sneeuw');
+    const pool = defs.filter(d => d[1] > 0 && !out.some(e => e.id === d[0]) && !(dry && (d[0] === 'regen' || d[0] === 'sneeuw')) && !(rained && (d[0] === 'hitte' || d[0] === 'regen' || d[0] === 'sneeuw')));
     let tot = pool.reduce((a, d) => a + d[1], 0), x = Math.random() * tot, id = pool[0][0];
     for (const d of pool) { x -= d[1]; if (x <= 0) { id = d[0]; break; } }
     const e = { id };
@@ -2224,7 +2322,8 @@ function wasteFromShelf(o, frac) {
 function startDay() {
   if (S.phase !== 'prep') return;
   S.phase = 'open'; S.paused = false;
-  R.customers = []; R.cmap = new Map(); R.kq = {}; R.res = {}; R.spawnAcc = 0; R.powerOut = 0; R.warnFull = false;
+  R.customers = []; R.cmap = new Map(); R.kq = {}; R.res = {}; R.spawnAcc = 0; R.powerOut = 0; R.warnFull = false; R.cars = []; R.nextCar = 1;
+  if (!S.seen.park) { S.seen.park = 1; logMsg('🅿️', 'Klanten komen nu ook met de auto. Bij Winkel zie je de parkeerplaats en kun je hem uitbreiden.', 'info'); }
   for (const e of S.staff) if (e.rt) dropTask(e);
   FX.sfx('open'); FX.dirty();
   const manned = S.objs.some(o => o.type === 'kassa' && o.open !== false), self = S.objs.some(o => o.type === 'zelfscan' && o.open !== false);
@@ -2259,13 +2358,15 @@ function simulate(dt) {       // dt in spelminuten
     else {
       // Poisson-proces: kans per stapje, zodat klanten onregelmatig binnenkomen
       if (Math.random() < arrivalRate() * dt / 60) {
-        if (R.customers.length < maxCustomers() && Math.random() < crowdFactor()) spawnCustomer();
+        if (R.customers.length < maxCustomers() && Math.random() < crowdFactor()) { if (Math.random() < carShare()) arriveByCar(); else spawnCustomer(); }
         else S.today.passed = (S.today.passed || 0) + 1;        // te druk: deze klant loopt door
       }
     }
   }
   for (const c of R.customers) updCustomer(c, dt);
   if (R.customers.some(c => c.gone)) { for (const c of R.customers) if (c.gone) R.cmap.delete(c.id); R.customers = R.customers.filter(c => !c.gone); }
+  for (const car of R.cars) updCar(car, dt);
+  if (R.cars.some(a => a.gone)) R.cars = R.cars.filter(a => !a.gone);
   updKassas(dt);
   for (const e of S.staff) updStaff(e, dt);
   // de eigenaar lost zelf ook (langzaam) leveringen
@@ -2288,14 +2389,14 @@ function expireStock() {
   S.today.waste = r2(S.today.waste + v);
   return out;
 }
-function dayProfit(t) { return r2(t.rev + (t.extra || 0) - t.cogs - t.waste - t.salaries - t.rent - t.energy - t.marketing - t.interest - t.fines - t.fees); }
+function dayProfit(t) { return r2(t.rev + (t.extra || 0) + (t.park || 0) - t.cogs - t.waste - t.salaries - t.rent - t.energy - t.marketing - t.interest - t.fines - t.fees); }
 function endDay() {
   const t = S.today;
   // resterende klanten rekenen direct af
   for (const c of R.customers) {
     if (c.state !== 'leave' && !c.done) { if (c.cart.length && !c.thief) recordSale(c); else if (c.thief) { for (const it of c.cart) addStock(it.pid, it.b); c.cart = []; c.scared = true; } finishCustomer(c); }
   }
-  R.customers = []; R.cmap = new Map(); R.kq = {}; R.res = {}; R.powerOut = 0;
+  R.customers = []; R.cmap = new Map(); R.kq = {}; R.res = {}; R.powerOut = 0; R.cars = [];
   if (R.selA && R.selA.k === 'c') R.selA = null;
   for (const e of S.staff) if (e.rt) { dropTask(e); e.rt.chase = null; }
   const hoursF = (S.closeTime - DAY_START) / (13 * 60);
@@ -2361,12 +2462,21 @@ function buyUpgrade(id) {
   spend(u.cost, 'invest'); S.upgrades[id] = S.day;
   logMsg(u.icon, 'Upgrade gekocht: ' + u.name + '.', 'good'); FX.sfx('level'); FX.layout(); FX.dirty();
 }
+function buyParking() {
+  const n = PARK_LV[S.park.lv + 1]; if (!n || S.expansion < n.exp) return;
+  if (S.cash < n.cost) { FX.toast('Niet genoeg geld om de parkeerplaats uit te breiden.', 'bad'); FX.sfx('err'); return; }
+  spend(n.cost, 'invest'); S.park.lv++;
+  logMsg('🅿️', `De parkeerplaats is uitgebreid naar ${n.n} plekken.`, 'good');
+  FX.sfx('level'); checkMissions(); FX.dirty();
+}
+function setParkFee(v) { if (S.expansion >= PARK_FEE_EXP && PARK_FEES.includes(v)) S.park.fee = v; }
 function buyExpansion() {
   const n = EXPANSIONS[S.expansion + 1]; if (!n || S.level < n.lvl) return;
   if (S.cash < n.cost) { FX.toast('Niet genoeg geld voor de uitbreiding.', 'bad'); FX.sfx('err'); return; }
   spend(n.cost, 'invest');
   const oldDock = dockTile();
   S.expansion++;
+  R.cars = []; for (const c of R.customers) c.car = 0;        // de voorgevel schuift op: de parkeerplaats wordt opnieuw ingedeeld
   rebuildGrid();
   for (const e of S.staff) if (e.rt) { e.rt.nx = null; e.rt.wtile = null; }
   logMsg(n.icon, 'Gefeliciteerd: je hebt nu een ' + n.name.toLowerCase() + ' van ' + n.w + ' × ' + n.h + ' tegels! Je mag ' + n.maxProd + ' verschillende producten voeren. De ingang ligt aan de nieuwe voorgevel.', 'good');
@@ -2421,6 +2531,8 @@ function backupSave() {
 function migrate(d) {
   if (!d || typeof d !== 'object' || !Array.isArray(d.objs) || typeof d.cash !== 'number') return null;
   const base = blankState(), s = Object.assign({}, base, d);
+  // opgeslagen spel van vóór de parkeerplaats: geef een parkeerplaats die bij het formaat past, zodat je geen klanten kwijtraakt
+  s.park = d.park && typeof d.park === 'object' ? { lv: clamp(d.park.lv | 0, 0, PARK_LV.length - 1), fee: +d.park.fee || 0 } : { lv: clamp((d.expansion | 0) - 1, 0, PARK_LV.length - 1), fee: 0 };
   for (const k of ['stats', 'settings', 'contracts', 'prices', 'avgCost']) s[k] = Object.assign({}, base[k], d[k] || {});
   s.today = Object.assign(freshToday(), d.today || {});
   for (const k of ['stock', 'auto', 'hist', 'upgrades', 'missionsDone', 'seen']) if (!s[k] || typeof s[k] !== 'object') s[k] = {};
@@ -2509,10 +2621,10 @@ function resizeCanvas() {
 }
 const compactUI = () => window.matchMedia('(max-width:820px),(max-height:560px)').matches;
 function fitCam() {
-  const cp = compactUI(), w = gw() + (cp ? 0.9 : 2.6), h = gh() + (cp ? 3.3 : 5.0);      // op een telefoon zo min mogelijk rand
+  const cp = compactUI(), w = gw() + (cp ? 0.9 : 2.6), h = gh() + (cp ? 3.3 : 5.45) + PARK_D;      // op een telefoon zo min mogelijk rand; de parkeerplaats hoort in beeld
   cam.ts = clamp(Math.min(VW / w, VH / h), 12, 72);
   cam.x = (VW - gw() * cam.ts) / 2;
-  cam.y = cp ? (VH - (gh() + 2.5) * cam.ts) / 2 + 0.75 * cam.ts : (VH - (gh() + 4.4) * cam.ts) / 2 + 1.05 * cam.ts;
+  cam.y = cp ? (VH - (gh() + 2.5 + PARK_D) * cam.ts) / 2 + 0.75 * cam.ts : (VH - (gh() + 4.4 + PARK_D) * cam.ts) / 2 + 1.05 * cam.ts;
   cam.user = false;
 }
 function rr(c, x, y, w, h, r) {
@@ -3041,6 +3153,39 @@ function drawGrass(c, ts, se) {
   const k = ts / GRASS.px;
   c.save(); c.translate(cam.x, cam.y); c.scale(k, k); c.fillStyle = p; c.fillRect(-cam.x / k, -cam.y / k, VW / k + 1, VH / k + 1); c.restore();
 }
+/* ---------- parkeerplaats ---------- */
+function parkSpan() { let lo = 1e9, hi = -1e9; for (let k = 0, n = parkN(); k < n; k++) { const x = bayX(k); if (x < lo) lo = x; if (x > hi) hi = x; } return [lo - BAY_W / 2, hi + BAY_W / 2]; }
+function drawParking(c, ts, se, span) {
+  const lo = span[0], hi = span[1], py = parkY(), sy = streetY(), x = X(lo), wpx = (hi - lo) * ts;
+  c.fillStyle = '#c4bfb4'; c.fillRect(x - ts * 0.1, Y(py), wpx + ts * 0.2, (sy - py) * ts);        // betonrand om de vakken
+  c.fillStyle = '#737985'; c.fillRect(x, Y(py), wpx, (sy - py) * ts + 1);
+  if (se === 3) { c.fillStyle = 'rgba(255,255,255,.2)'; c.fillRect(x, Y(py), wpx, (sy - py) * ts); }
+  const lw = Math.max(1.5, ts * 0.05); c.fillStyle = '#eef0f2';
+  for (let k = 0, n = Math.round((hi - lo) / BAY_W); k <= n; k++) c.fillRect(X(lo + k * BAY_W) - lw / 2, Y(py + 0.14), lw, (PARK_D - 0.32) * ts);
+  c.fillRect(x - lw / 2, Y(py + 0.14) - lw / 2, wpx + lw, lw);
+  // blauw P-bord op de berm
+  const bx = X(lo - 0.45), by = Y(py + 0.95), s = ts * 0.46;
+  c.save();
+  c.fillStyle = 'rgba(25,35,55,.18)'; c.beginPath(); c.ellipse(bx, by + ts * 0.42, ts * 0.16, ts * 0.06, 0, 0, 6.3); c.fill();
+  c.fillStyle = '#7b8494'; c.fillRect(bx - ts * 0.03, by - ts * 0.1, ts * 0.06, ts * 0.52);
+  c.fillStyle = '#2f6fd6'; rr(c, bx - s / 2, by - s * 1.05, s, s, s * 0.16); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = Math.max(1, s * 0.07); c.stroke();
+  c.fillStyle = '#fff'; c.font = '800 ' + Math.round(s * 0.74) + 'px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('P', bx, by - s * 0.52);
+  c.restore();
+}
+function drawCar(c, car, ts) {
+  const px = X(car.x), py = Y(car.y), L = ts * 1.9 * 104 / 96, W = ts * 0.95 * 56 / 48;
+  if (px < -L || px > VW + L || py < -L || py > VH + L) return;
+  c.save(); c.translate(px + ts * 0.05, py + ts * 0.09); c.rotate(car.a); c.fillStyle = 'rgba(20,25,40,.22)'; rr(c, -ts * 0.95, -ts * 0.475, ts * 1.9, ts * 0.95, ts * 0.22); c.fill(); c.restore();
+  c.save(); c.translate(px, py); c.rotate(car.a);
+  const spr = sprOn() && carSprite(car.kind, car.col);
+  if (spr) sprBlit(c, spr, -L / 2, -W / 2, L, W);
+  else {        // zonder sprites: een eenvoudige auto van bovenaf
+    c.fillStyle = CAR_COLS[car.col]; rr(c, -ts * 0.95, -ts * 0.44, ts * 1.9, ts * 0.88, ts * (car.kind ? 0.12 : 0.24)); c.fill();
+    c.fillStyle = '#2c3b57'; if (car.kind) c.fillRect(ts * 0.48, -ts * 0.34, ts * 0.22, ts * 0.68); else { c.fillRect(-ts * 0.6, -ts * 0.34, ts * 1.02, ts * 0.68); c.fillStyle = CAR_COLS[car.col]; c.fillRect(-ts * 0.4, -ts * 0.3, ts * 0.6, ts * 0.6); }
+  }
+  c.restore();
+}
+
 const SCN = { key: '', trees: [] };
 function sceneTrees() {        // vaste plekken voor de bomen rond de winkel; ze schuiven mee als de winkel groeit
   const w = gw(), h = gh(), key = w + '|' + h;
@@ -3053,7 +3198,7 @@ function sceneTrees() {        // vaste plekken voor de bomen rond de winkel; ze
     add(-2.0 - seeded(n + 60) * 1.5 - (r % 2) * 2.7, y);
     if (y + 0.4 > 5.7 && y + 0.4 <= h + 0.5) add(w + 2.1 + seeded(n + 70) * 1.5 + ((r + 1) % 2) * 2.7, y + 0.4);      // rechts blijft de route van de vrachtwagen vrij
   }
-  for (let x = -7.6; x <= w + 7.6; x += 2.2 + seeded(n + 81) * 1.8) add(x, h + 7.6 + seeded(n + 90) * 1.0);       // overkant van de straat
+  for (let x = -7.6; x <= w + 7.6; x += 2.2 + seeded(n + 81) * 1.8) add(x, h + 8.0 + PARK_D + seeded(n + 90) * 1.0);       // overkant van de straat
   L.sort((a, b) => a.y - b.y);
   SCN.key = key; SCN.trees = L;
   return L;
@@ -3100,23 +3245,31 @@ function render() {
   c.fillStyle = '#d9d5cc'; c.fillRect(0, Y(h + 0.82), VW, ts * 1.85);
   c.fillStyle = '#c4bfb4'; c.fillRect(0, Y(h + 2.6), VW, ts * 0.1);
   c.fillStyle = 'rgba(0,0,0,.05)'; for (let x = x0 + 1; x * ts + cam.x < VW; x++) c.fillRect(X(x), Y(h + 0.82), 1, ts * 1.78);
-  c.fillStyle = '#5c626d'; c.fillRect(0, Y(h + 2.7), VW, ts * 1.7);
-  c.fillStyle = '#f1e9c9'; for (let x = x0 - x0 % 2; x * ts + cam.x < VW; x += 2) c.fillRect(X(x), Y(h + 3.5), ts * 1.1, ts * 0.07);
-  c.fillStyle = '#c4bfb4'; c.fillRect(0, Y(h + 4.4), VW, ts * 0.1);        // stoeprand aan de overkant
+  // tussen de stoep en de straat ligt een berm met de parkeervakken; de straat ligt daaronder
+  const sy = streetY(), span = parkSpan();
+  c.fillStyle = '#c4bfb4'; c.fillRect(0, Y(sy - 0.1), VW, ts * 0.1);
+  c.fillStyle = '#5c626d'; c.fillRect(0, Y(sy), VW, ts * 1.7);
+  c.fillStyle = '#f1e9c9'; for (let x = x0 - x0 % 2; x * ts + cam.x < VW; x += 2) c.fillRect(X(x), Y(sy + 0.8), ts * 1.1, ts * 0.07);
+  c.fillStyle = '#c4bfb4'; c.fillRect(0, Y(sy + 1.7), VW, ts * 0.1);        // stoeprand aan de overkant
+  drawParking(c, ts, se, span);
   if (se === 3) {        // winter: besneeuwde stoep, sneeuwrand langs de weg
     c.fillStyle = 'rgba(255,255,255,.4)'; c.fillRect(0, Y(h + 0.82), VW, ts * 1.78);
-    c.fillStyle = 'rgba(240,246,252,.5)'; c.fillRect(0, Y(h + 2.7), VW, ts * 0.2); c.fillRect(0, Y(h + 4.2), VW, ts * 0.2);
+    c.fillStyle = 'rgba(240,246,252,.5)'; c.fillRect(0, Y(sy + 1.5), VW, ts * 0.2);
     c.fillStyle = '#f7fafd';
-    for (let x = x0; x * ts + cam.x < VW; x++) for (const yy of [h + 2.62, h + 4.46]) { c.beginPath(); c.ellipse(X(x + 0.5 + (seeded(x * 3 + yy) - 0.5) * 0.3), Y(yy), ts * (0.48 + seeded(x * 7 + 2) * 0.2), ts * (0.1 + seeded(x * 5 + 4) * 0.05), 0, 0, 6.3); c.fill(); }
+    for (let x = x0; x * ts + cam.x < VW; x++) for (const yy of [h + 2.62, sy - 0.06, sy + 1.76]) {
+      if (yy < sy + 1 && x + 1 > span[0] - 0.2 && x < span[1] + 0.2) continue;        // bij de parkeervakken is geveegd
+      c.beginPath(); c.ellipse(X(x + 0.5 + (seeded(x * 3 + yy - h) - 0.5) * 0.3), Y(yy), ts * (0.48 + seeded(x * 7 + 2) * 0.2), ts * (0.1 + seeded(x * 5 + 4) * 0.05), 0, 0, 6.3); c.fill();
+    }
   } else if (se === 2) {        // herfst: afgewaaid blad op de stoep en in de goot
     for (let x = x0; x * ts + cam.x < VW; x++) for (let k = 0; k < 2; k++) {
-      const r1 = seeded(x * 13 + k * 7 + 1), r2 = seeded(x * 17 + k * 5 + 2), lx = X(x + r1), ly = Y(h + (k ? 2.5 + r2 * 0.32 : 0.92 + r2 * 1.6));
+      const r1 = seeded(x * 13 + k * 7 + 1), r2 = seeded(x * 17 + k * 5 + 2), lx = X(x + r1), ly = Y(k ? sy - 0.02 + r2 * 0.3 : h + 0.92 + r2 * 1.6);
       c.fillStyle = LEAF_COL[Math.floor(seeded(x * 19 + k) * LEAF_COL.length)];
       c.beginPath(); c.ellipse(lx, ly, ts * 0.085, ts * 0.045, r1 * 3.1, 0, 6.3); c.fill();
     }
   }
   c.drawImage(bg, cam.x + BGX * ts, cam.y + BGY * ts, bg.width * ts / bgSc, bg.height * ts / bgSc);
   for (const t of sceneTrees()) drawTree(c, t, se, ts);
+  if (R.cars && R.cars.length) { for (const car of R.cars) if (car.st === 'parked' || car.st === 'load') drawCar(c, car, ts); for (const car of R.cars) if (car.st !== 'parked' && car.st !== 'load') drawCar(c, car, ts); }
 
   // bouwmodus: raster en zones
   const b = R.build;
@@ -3635,7 +3788,26 @@ function sprPreload() {        // zodat de plaatjes klaarstaan voordat ze nodig 
   kassaSprite(1, 2, 0, 0, 0, 1, true); kassaSelfSprite(1, 1, true);
   for (const t in DECO_SPR) for (const se of (t === 'seizoen' ? [0, 1, 2, 3] : [0])) decoSprite(t, se);
   for (let se = 0; se < 4; se++) for (let k = 0; k < 3; k++) treeSprite(k, se);
+  for (let k = 0; k < 2; k++) for (let i = 0; i < CAR_COLS.length; i++) carSprite(k, i);
 }
+
+/* ---------- auto's van bovenaf, neus naar rechts: personenauto (0) en bestelbus (1) ---------- */
+function carSVG(kind, col) {
+  const O = SPR_O;
+  let b = [[17, 2.5], [17, 47.5], [70, 2.5], [70, 47.5]].map(q => `<rect x="${q[0]}" y="${q[1]}" width="15" height="6" rx="2.5" fill="#23252d"/>`).join('');
+  b += `<rect x="${kind ? 78 : 65}" y="3.2" width="5" height="4" rx="1.3" fill="${col}"${O}/><rect x="${kind ? 78 : 65}" y="48.8" width="5" height="4" rx="1.3" fill="${col}"${O}/>`;
+  b += `<rect x="4" y="6" width="96" height="44" rx="${kind ? 7 : 13}" fill="${col}"${O}/>`;
+  if (kind) {
+    b += `<rect x="9" y="10" width="64" height="36" rx="4" fill="#fff" opacity=".17"/><path d="M25 10v36M41 10v36M57 10v36" stroke="#000" stroke-width="1" opacity=".1"/>`;
+    b += `<rect x="76" y="10.5" width="13" height="35" rx="4.5" fill="#2c3b57"/><path d="M79 13l7 1.5v7l-7-1z" fill="#fff" opacity=".22"/>`;
+  } else {
+    b += `<rect x="20" y="10.5" width="55" height="35" rx="9.5" fill="#2c3b57"/><rect x="31" y="12.6" width="31" height="30.8" rx="5" fill="${col}"/><rect x="31" y="12.6" width="31" height="30.8" rx="5" fill="#fff" opacity=".17"/>`;
+    b += `<path d="M65 14.5l7 2.5v6l-7-1.5z" fill="#fff" opacity=".24"/><path d="M80 13Q86 28 80 43" fill="none" stroke="#000" stroke-width="1.2" opacity=".13"/>`;
+  }
+  b += `<rect x="95" y="11" width="4.6" height="8" rx="2" fill="#fff3b0"/><rect x="95" y="37" width="4.6" height="8" rx="2" fill="#fff3b0"/><rect x="4.4" y="11" width="3.6" height="8" rx="1.6" fill="#e23b3b"/><rect x="4.4" y="37" width="3.6" height="8" rx="1.6" fill="#e23b3b"/>`;
+  return svgWrap(208, 112, '0 0 104 56', b);
+}
+function carSprite(kind, col) { return sprGet('car|' + kind + col, 208, 112, () => carSVG(kind, CAR_COLS[col])); }
 
 /* ---------- bomen buiten: 3 soorten (loofboom, berk, spar) × 4 seizoenen ---------- */
 const TREE_BASE = 119.5 / 128;      // hoogte van de voet van de stam in het plaatje
@@ -3734,6 +3906,22 @@ function drawBasketStation(c, ts, h) {
 
 /* ============================ 5. INTERFACE ============================ */
 const $ = s => document.querySelector(s);
+/* ---------- parkeerplaats in het menu Winkel ---------- */
+function parkBlock() {
+  const lv = PARK_LV[S.park.lv], n = PARK_LV[S.park.lv + 1], used = (R.cars || []).filter(a => a.bay >= 0).length, t = S.today;
+  let h = `<h3>🅿️ Parkeerplaats</h3><div class="card flat"><div class="kv"><span>Nu</span><b>${lv.n} plekken · ${used} bezet</b></div>`;
+  h += `<div class="kv sub"><span>Vandaag</span><b>${t.cars || 0} geparkeerd · ${t.parkLost || 0} doorgereden</b></div>`;
+  if (n) {
+    const lock = S.expansion < n.exp;
+    h += `<button class="btn primary wide" data-act="parkUp" ${lock ? 'disabled' : ''}>${lock ? `🔒 ${n.n} plekken · vanaf ${EXPANSIONS[n.exp].name} · ${eur(n.cost)}` : `🅿️ Uitbreiden naar ${n.n} plekken voor ${eur(n.cost)}`}</button>`;
+  } else h += '<p class="hint">De parkeerplaats is zo groot als hij kan worden.</p>';
+  h += `<p class="hint">Ongeveer ${Math.round(carShare() * 100)}% van je klanten komt met de auto, en dat worden er meer naarmate je winkel groeit. Wie met de auto komt, koopt meer. Is de parkeerplaats vol, dan rijdt de helft door.</p>`;
+  h += `<div class="kv"><span>Parkeergeld</span><b>${S.park.fee ? `${eur2(S.park.fee)} per auto` : 'Gratis'}</b></div>`;
+  if (S.expansion >= PARK_FEE_EXP) h += '<div class="row">' + PARK_FEES.map(f => `<button class="btn small ${S.park.fee === f ? 'primary' : ''}" data-act="parkFee" data-arg="${f}">${f ? eur2(f) : 'Gratis'}</button>`).join('') + '</div><p class="hint">Elke euro parkeergeld kost je ongeveer 10% van de klanten die met de auto komen. Het loont vooral als je parkeerplaats vaak vol staat.</p>';
+  else h += `<p class="hint">🔒 Parkeergeld vragen kan vanaf het formaat ${EXPANSIONS[PARK_FEE_EXP].name}.</p>`;
+  return h + '</div>';
+}
+
 /* ---------- seizoenen in de menu's ---------- */
 const szPct = f => (f > 1 ? '+' : '−') + Math.abs(Math.round((f - 1) * 100)) + '%';
 function szBadge(p) {        // labeltje achter de productnaam: loopt dit product nu beter of slechter dan normaal?
@@ -4275,7 +4463,7 @@ const PANELS = {
       h += '<div class="ladder">';
       EXPANSIONS.forEach((e, i) => { h += `<span class="${i < S.expansion ? 'done' : i === S.expansion ? 'cur' : ''}" data-tip="${esc(e.name + ' – ' + e.w + ' × ' + e.h + ' tegels, max. ' + e.maxProd + ' producten, vanaf niveau ' + e.lvl + (i ? ', ' + eur(e.cost) : ''))}">${e.icon}</span>`; });
       h += '</div><p class="hint">Een groter formaat trekt meer publiek en biedt ruimte aan meer producten en personeel. Je inrichting blijft staan; de ruimte groeit naar rechts en naar voren.</p>';
-      h += '</div><h3>Openingstijden</h3><div class="row">';
+      h += '</div>' + parkBlock() + '<h3>Openingstijden</h3><div class="row">';
       for (const t of [18, 20, 22]) {
         const lock = t === 22 && !S.upgrades.laat;
         h += `<button class="btn small ${S.closeTime === t * 60 ? 'primary' : ''}" data-act="hours" data-arg="${t}" ${lock ? 'disabled' : ''} data-tip="${t === 18 ? 'Korter open: minder loon- en energiekosten, tevredener personeel, maar je mist de avondklanten.' : t === 20 ? 'Standaard.' : lock ? 'Koop eerst de upgrade Avondopenstelling.' : 'Langer open: extra omzet, maar hogere kosten en vermoeider personeel.'}">08:00 – ${t}:00${lock ? ' 🔒' : ''}</button>`;
@@ -4441,11 +4629,13 @@ function showSummary() {
   if (t.waste) h += row('Derving', eur2(t.waste), 'sub'); if (t.marketing) h += row('Marketing', eur2(t.marketing), 'sub'); if (t.fees) h += row('Bezorgkosten', eur2(t.fees), 'sub');
   if (t.interest) h += row('Rente', eur2(t.interest), 'sub'); if (t.fines) h += row('Boetes & reparaties', eur2(t.fines), 'sub');
   if (t.extra) h += row('Boetes van winkeldieven', '+ ' + eur2(t.extra), 'sub');
+  if (t.park) h += row('Parkeergeld', '+ ' + eur2(t.park), 'sub');
   h += row('Cashflow vandaag', eur2(s.cashflow), 'total');
   h += '</div><div><h3>Aandachtspunten</h3>';
   const ex = Object.entries(s.expired);
   if (ex.length) h += `<p class="warn">🗑️ Over de datum weggegooid: ${ex.map(([pid, q]) => pic(PROD[pid]) + '×' + q).join('  ')}</p>`;
   if (s.dockLoss) h += `<p class="warn">🏭 ${s.dockLoss} stuks zijn 's nachts op het laadperron verloren gegaan. Zorg voor genoeg magazijnruimte en mensen om te lossen.</p>`;
+  if (t.parkLost) h += '<p class="warn">🅿️ ' + (t.parkLost === 1 ? 'Eén auto reed door omdat de parkeerplaats vol was.' : `${t.parkLost} auto's reden door omdat de parkeerplaats vol was.`) + ' Uitbreiden kan bij Winkel.</p>';
   if (t.passed) h += `<p class="warn">🚶 ${t.passed} mensen liepen door omdat het te druk was (vol of lange rijen). Meer kassa's of een groter formaat helpt.</p>`;
   if (t.caught || t.escaped) h += `<p class="${t.escaped ? 'warn' : 'good'}">🚨 Winkeldieven: ${t.caught || 0} betrapt, ${t.escaped || 0} ontsnapt${t.stolen ? ' (schade ' + eur2(t.stolen) + ')' : ''}.${t.escaped && !S.staff.some(e => e.role === 'bewaker') ? ' Een beveiliger of camera\'s helpen.' : ''}</p>`;
   const rs = Object.entries(t.reasons).sort((a, b) => b[1] - a[1]).slice(0, 3);
@@ -4577,6 +4767,8 @@ const ACTIONS = {
   repay(a) { repayLoan(+a); renderPanel(true); },
   upgrade(a) { buyUpgrade(a); renderPanel(true); },
   expand() { buyExpansion(); renderPanel(true); },
+  parkUp() { buyParking(); renderPanel(true); },
+  parkFee(a) { setParkFee(+a); renderPanel(true); },
   contract(a) { buyContract(a); renderPanel(true); },
   hours(a) { if (S.phase !== 'prep') { toast('Openingstijden kun je alleen vóór de start van de dag wijzigen.', 'bad'); return; } S.closeTime = +a * 60; renderPanel(true); },
   campaign(a) { startCampaign(a, UI.actieCat); renderPanel(true); },
@@ -4875,7 +5067,7 @@ function frame(t) {
     if (res === 'corrupt') toast('Je opslag kon niet worden gelezen. Er is een nieuw spel gestart; de oude gegevens zijn apart bewaard.', 'bad');
   }
   window.__cam = () => cam;
-  window.__ST = { get S() { return S; }, R, simulate, startDay, nextDay, endDay, ACTIONS, UI, placeOrder, orderAdvice, fillShelf, hireStaff, buyObj, canPlace, checkMissions, saveGame, serialize, migrate, addXp, accuse, spawnCustomer, selectAgent, countBlocked, adviceCart, sellObj, setSlot, carryBlocked, maxProducts, staffCap, hired, stockQty, whCap, whUse, queueTiles, __EXP: EXPANSIONS, ATLAS, xpNeed, objField, tileIdxOf, storeCapOf, cancelOrder, cancelFee, orderEta, buySpot, demandBoost, musicTick, capOf, upgradeShelf, basketMax, basketTier, sfx, isRain, SPR, __MISSIONS: MISSIONS, __P: P, __FURN: FURN, __UPG: UPG, __unlocked: unlocked, buyUpgrade, kassaOpen, rebuildGrid, makeList, popMult, season, seasonF, seasonMovers, rollEvents, isSnow, sceneTrees };
+  window.__ST = { get S() { return S; }, R, simulate, startDay, nextDay, endDay, ACTIONS, UI, placeOrder, orderAdvice, fillShelf, hireStaff, buyObj, canPlace, checkMissions, saveGame, serialize, migrate, addXp, accuse, spawnCustomer, selectAgent, countBlocked, adviceCart, sellObj, setSlot, carryBlocked, maxProducts, staffCap, hired, stockQty, whCap, whUse, queueTiles, __EXP: EXPANSIONS, ATLAS, xpNeed, objField, tileIdxOf, storeCapOf, cancelOrder, cancelFee, orderEta, buySpot, demandBoost, musicTick, capOf, upgradeShelf, basketMax, basketTier, sfx, isRain, SPR, __MISSIONS: MISSIONS, __P: P, __FURN: FURN, __UPG: UPG, __unlocked: unlocked, buyUpgrade, kassaOpen, rebuildGrid, buyParking, setParkFee, parkN, bayX, freeBay, arriveByCar, carShare, wetDay, makeList, popMult, season, seasonF, seasonMovers, rollEvents, isSnow, sceneTrees };
   requestAnimationFrame(t => { lastT = t; requestAnimationFrame(frame); });
 })();
 
@@ -4941,7 +5133,7 @@ function frame(t) {
 // taal van deze bundel: de lader zet window.__ST_LANG voordat het spel start
 const LANG = (typeof window !== 'undefined' && window.__ST_LANG) || 'nl', NL = LANG === 'nl';
 const DEC = NL ? ',' : '.', THO = NL ? '.' : ',';        // decimaalteken en duizendtalscheiding
-const VERSION = '3.8.0';
+const VERSION = '3.9.0';
 const SAVE_KEY = 'supermarktTycoon.save';
 const SAVE_BACKUP_KEY = 'supermarktTycoon.save.backup';
 const SAVE_CORRUPT_KEY = 'supermarktTycoon.save.corrupt';
@@ -4981,6 +5173,15 @@ const SEASONS = [
   { n: 'Spring', icon: '🌷' }, { n: 'Summer', icon: '☀️' }, { n: 'Autumn', icon: '🍂' }, { n: 'Winter', icon: '❄️' }
 ];
 const SEASON_DAYS = 7;
+
+/* Parkeerplaats: een rij vakken tussen de stoep en de straat. */
+const PARK_D = 2.0, BAY_W = 1.2;      // diepte van de strook en breedte van één vak, in tegels
+// uitbreidingen: aantal plekken, prijs en het winkelformaat dat je minstens moet hebben
+const PARK_LV = [{ n: 3 }, { n: 5, cost: 300, exp: 1 }, { n: 8, cost: 750, exp: 2 }, { n: 12, cost: 1600, exp: 3 }, { n: 17, cost: 3400, exp: 4 }, { n: 23, cost: 6500, exp: 5 }, { n: 30, cost: 12000, exp: 6 }, { n: 38, cost: 20000, exp: 7 }];
+const CAR_SHARE = [0.12, 0.16, 0.2, 0.25, 0.3, 0.36, 0.42, 0.48, 0.54];      // deel van de klanten dat met de auto komt, per winkelformaat
+const PARK_FEES = [0, 0.5, 1, 1.5, 2], PARK_FEE_EXP = 5;      // parkeergeld kan vanaf de Grote supermarkt
+const CAR_COLS = ['#d84a3f', '#3d6fd6', '#f3f3ef', '#4c5260', '#f0b429', '#3aa76d', '#b9bec9', '#8a5fcf'];
+const CAR_EDGE = 17;      // zo ver buiten de winkel komen auto's het beeld in en uit
 
 const CATS = {
   agf:     { name: 'Fruit & vegetables', icon: '🥕', lvl: 1, color: '#5fb548' },
@@ -5280,6 +5481,18 @@ const eur = v => '€ ' + nf(Math.round(v), 0);
 const eur2 = v => '€ ' + nf(v, 2);
 const timeStr = t => { t = Math.max(0, Math.floor(t)); const h = Math.floor(t / 60) % 24, m = t % 60; return (h < 10 ? '0' : '') + h + ':' + (m < 10 ? '0' : '') + m; };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+/* ---------- parkeerplaats: waar liggen de vakken en de straat ---------- */
+const parkN = () => PARK_LV[S.park.lv].n;
+// de vakken liggen eerst voor de winkel (van links naar rechts); wat daar niet past komt er om en om rechts en links naast
+function bayX(k) {
+  const m = Math.floor(gw() / BAY_W), x0 = (gw() - m * BAY_W) / 2;
+  if (k < m) return x0 + (k + 0.5) * BAY_W;
+  const j = k - m, q = Math.floor(j / 2);
+  return j % 2 ? x0 - (q + 0.5) * BAY_W : x0 + (m + q + 0.5) * BAY_W;
+}
+const parkY = () => gh() + 2.7, streetY = () => gh() + 2.7 + PARK_D;
+const laneY = dir => streetY() + (dir < 0 ? 0.45 : 1.25);      // rechts houden: naar links op de bovenste rijstrook
+const carShare = () => CAR_SHARE[S.expansion] * (1 - 0.1 * S.park.fee);
 const season = d => Math.floor(((d || S.day) - 1) / SEASON_DAYS) % 4;
 // hoe hard een gewoon product in een seizoen loopt (1 = gewoon); echte seizoensproducten hebben hun eigen regel
 const seasonF = (p, se) => (p.sz && p.sz[se === undefined ? season() : se]) || 1;
@@ -5301,7 +5514,7 @@ const maxProducts = () => EXPANSIONS[S.expansion].maxProd;      // aantal versch
 /* ---------- nieuw spel ---------- */
 function freshToday() {
   return { rev: 0, cogs: 0, waste: 0, salaries: 0, rent: 0, energy: 0, marketing: 0, interest: 0, fines: 0, fees: 0, purchases: 0, invest: 0,
-    customers: 0, served: 0, happy: 0, lost: 0, satSum: 0, satN: 0, sold: {}, soldCat: {}, reasons: {}, miss: {}, cashStart: 0, stolen: 0, extra: 0, caught: 0, escaped: 0 };
+    customers: 0, served: 0, happy: 0, lost: 0, satSum: 0, satN: 0, sold: {}, soldCat: {}, reasons: {}, miss: {}, cashStart: 0, stolen: 0, extra: 0, caught: 0, escaped: 0, cars: 0, parkFull: 0, parkLost: 0, park: 0 };
 }
 function blankState() {
   const s = { v: SAVE_VERSION, day: 1, time: DAY_START, phase: 'prep', speed: 1, paused: false,
@@ -5310,7 +5523,7 @@ function blankState() {
     staff: [], cands: [], upgrades: {}, contracts: { std: true, spoed: true }, campaigns: [], missionsDone: {},
     stats: { customers: 0, rev: 0, soldCat: {}, bestRev: 0, bestProfit: 0, bestSat: 0, bestCats: 0, orders: 0, restocks: 0, daysNeg: 0, cleaned: 0, caught: 0, streak: 0, bestSatBig: 0 },
     today: freshToday(), history: [], events: [], nextEvents: [], spills: [], log: [], orderUsed: 0,
-    seen: {}, settings: { sound: true }, nextSpill: 1, nextOrder: 1, nextStaff: 1, lastSummary: null };
+    park: { lv: 0, fee: 0 }, seen: {}, settings: { sound: true }, nextSpill: 1, nextOrder: 1, nextStaff: 1, lastSummary: null };
   for (const p of P) { s.prices[p.id] = p.price; s.avgCost[p.id] = p.cost; }
   return s;
 }
@@ -5336,7 +5549,7 @@ function newGame() {
 }
 function resetRuntime() {
   Object.assign(R, { customers: [], cmap: new Map(), floats: [], parts: [], kq: {}, res: {}, assign: {}, fields: new Map(), qt: {}, reachObj: {}, omap: new Map(),
-    layoutV: (R.layoutV || 0) + 1, nextC: 1, spawnAcc: 0, ownerAcc: 0, powerOut: 0, mgr: 0, tickA: 0, tickB: 0, warnFull: false });
+    layoutV: (R.layoutV || 0) + 1, nextC: 1, cars: [], nextCar: 1, spawnAcc: 0, ownerAcc: 0, powerOut: 0, mgr: 0, tickA: 0, tickB: 0, warnFull: false });
 }
 
 /* ---------- raster ---------- */
@@ -5803,9 +6016,10 @@ function makeList(n, pref) {
 }
 
 /* ---------- klanten ---------- */
-function spawnCustomer() {
-  const h = gh(), side = Math.random() < 0.5 ? -1 : 1;
-  const n = clamp(rndi(2, 3 + Math.floor(S.level / 2)) + (Math.random() < 0.25 ? rndi(1, 3) : 0), 1, basketMax());
+function spawnCustomer(car) {      // car: de klant stapt uit deze geparkeerde auto; zonder car komt hij lopend
+  const h = gh(), side = car ? (bayX(car.bay) < ENT_X ? -1 : 1) : Math.random() < 0.5 ? -1 : 1;
+  let n = clamp(rndi(2, 3 + Math.floor(S.level / 2)) + (Math.random() < 0.25 ? rndi(1, 3) : 0), 1, basketMax());
+  if (car) n = Math.min(basketMax(), Math.ceil(n * 1.35));      // met de auto neem je meer mee
   const pref = pick(CAT_ORDER.filter(k => S.level >= CATS[k].lvl));       // voorkeurscategorie van deze klant
   const c = { id: R.nextC++, x: side < 0 ? -3 : gw() + 3, y: h + 1.75 + rnd(-0.2, 0.2), side,
     // eerst langs de mandjes links van de ingang, dan pas naar binnen
@@ -5824,8 +6038,69 @@ function spawnCustomer() {
   // uiterlijk: een dief draagt altijd een donkere capuchon en een zonnebril; een enkele eerlijke klant heeft ook een capuchon op
   c.hood = c.thief || Math.random() < 0.04; c.shades = c.thief;
   if (c.hood) c.shirt = pick(['#3b3f4a', '#2f3542', '#454a57']);
+  if (car) { c.car = car.id; c.x = bayX(car.bay) - 0.62; c.y = parkY() + 0.95; c.way.unshift({ x: c.x, y: h + 2.35 }); }
   R.customers.push(c); R.cmap.set(c.id, c);
   S.today.customers++;
+  return c;
+}
+/* ---------- auto's ---------- */
+function freeBay() { const used = {}; for (const a of R.cars) if (a.bay >= 0) used[a.bay] = 1; for (let k = 0, n = parkN(); k < n; k++) if (!used[k]) return k; return -1; }
+function spawnCar(bay) {
+  const dir = Math.random() < 0.5 ? 1 : -1;
+  const car = { id: R.nextCar++, bay, dir, x: dir > 0 ? -CAR_EDGE : gw() + CAR_EDGE, y: laneY(dir), a: dir > 0 ? 0 : Math.PI, st: bay < 0 ? 'pass' : 'in', t: 0, u: 0, col: rndi(0, CAR_COLS.length - 1), kind: Math.random() < 0.28 ? 1 : 0, cid: 0 };
+  R.cars.push(car); return car;
+}
+function arriveByCar() {
+  const k = freeBay();
+  if (k >= 0) { spawnCar(k); S.today.cars++; return; }
+  S.today.parkFull++;
+  if (Math.random() < 0.5) { spawnCustomer(); return; }        // parkeert ergens verderop en komt lopen
+  spawnCar(-1); S.today.parkLost++;                             // rijdt door naar een andere winkel
+}
+const CAR_R = 1.7;        // zo ver vóór het vak begint de bocht
+const carLen = car => 0.82 * (CAR_R + laneY(car.dir) - parkY() - 1.02);
+function carPath(car, u) {        // vloeiende bocht van de rijstrook het vak in (en achteruit er weer uit)
+  const bx = bayX(car.bay), ly = laneY(car.dir), py = parkY() + 1.02, x0 = bx - car.dir * CAR_R, v = 1 - u;
+  return { x: v * v * x0 + (1 - v * v) * bx, y: (1 - u * u) * ly + u * u * py, a: Math.atan2(2 * u * (py - ly), 2 * v * (bx - x0)) };
+}
+function updCar(car, dt) {
+  car.t += dt;
+  const V = 3.2;
+  switch (car.st) {
+    case 'in': {
+      if (S.phase !== 'open') { car.st = 'pass'; car.bay = -1; car.said = true; break; }        // de winkel sluit: doorrijden
+      const x0 = bayX(car.bay) - car.dir * CAR_R, d = (x0 - car.x) * car.dir;
+      car.x += car.dir * Math.min(V, 1.1 + d * 1.5) * dt;        // afremmen voor de bocht
+      if ((x0 - car.x) * car.dir <= 0) { car.x = x0; car.st = 'turn'; car.u = 0; }
+      break;
+    }
+    case 'turn':
+      car.u = Math.min(1, car.u + 1.7 * dt / carLen(car)); Object.assign(car, carPath(car, car.u));
+      if (car.u >= 1) { car.st = 'parked'; car.t = 0; }
+      break;
+    case 'parked':
+      if (!car.cid) { if (car.t > 0.35) { if (S.phase === 'open') car.cid = spawnCustomer(car).id; else { car.st = 'load'; car.t = 0; } } }
+      else if (!R.cmap.has(car.cid)) { car.st = 'load'; car.t = 0; }        // de klant is weer ingestapt
+      break;
+    case 'load': if (car.t > 0.45) car.st = 'back'; break;
+    case 'back': {
+      // even wachten als er net een auto langs het vak rijdt
+      if (car.u >= 1 && R.cars.some(o => o !== car && (o.st === 'in' || o.st === 'out' || o.st === 'pass') && Math.abs(o.x - bayX(car.bay)) < 3.4)) break;
+      car.u = Math.max(0, car.u - 1.4 * dt / carLen(car)); Object.assign(car, carPath(car, car.u));
+      if (car.u <= 0) { car.st = 'out'; car.bay = -1; car.a = car.dir > 0 ? 0 : Math.PI; car.y = laneY(car.dir); }
+      break;
+    }
+    default: {        // 'out' en 'pass': over de straat het beeld uit
+      let v = V;
+      if (car.st === 'pass' && !car.said) {        // parkeerplaats vol: afremmen, kijken, en toch maar doorrijden
+        const d = (car.x - (ENT_X + 1)) * car.dir;
+        if (d > -5) v = 1.4;
+        if (d > -1) { car.said = true; FX.float(car.x, car.y - 0.5, '🅿️ Full!', '#ffd24d'); }
+      }
+      car.x += car.dir * v * dt;
+      if ((car.x - (car.dir > 0 ? gw() + CAR_EDGE : -CAR_EDGE)) * car.dir >= 0) car.gone = true;
+    }
+  }
 }
 /* Strafpunten voor ontbrekende of te dure producten, begrensd per klant */
 function penal(c, v) { const room = 30 - (c.pen || 0); v = Math.min(v, Math.max(0, room)); c.pen = (c.pen || 0) + v; c.sat -= v; }
@@ -6129,6 +6404,12 @@ function updCustomer(c, dt) {
         c.way = [{ x: ENT_X + 1.5, y: h + 1.5 + rnd(-0.15, 0.15) }, { x: (Math.random() < 0.5 ? -3.5 : gw() + 3.5), y: h + 1.75 + rnd(-0.2, 0.2) }];
         // wie heeft afgerekend, zet eerst het mandje terug bij de ingang
         if (c.paid && c.bk) c.way.splice(1, 0, { x: ENT_X - 0.95 + rnd(-0.3, 0.3), y: h + 1.8 + rnd(-0.05, 0.08), ret: true });
+        const car = c.car && R.cars.find(a => a.id === c.car);
+        if (car) {        // terug naar de auto in plaats van de straat uit lopen
+          const bx = bayX(car.bay) - 0.62;
+          c.way.splice(c.way.length - 1, 1, { x: bx, y: h + 2.35 }, { x: bx, y: parkY() + 0.95 });
+          if (S.park.fee) { S.cash = r2(S.cash + S.park.fee); S.today.park = r2((S.today.park || 0) + S.park.fee); }
+        }
       }
       break;
     }
@@ -6669,16 +6950,25 @@ function checkMissions() {
 }
 
 /* ---------- gebeurtenissen ---------- */
+// In elk seizoen valt er minstens één dag regen (in de winter: sneeuw). De dag wordt per seizoen één keer geloot.
+function wetDay(day) {
+  const b = Math.floor((day - 1) / SEASON_DAYS);
+  if (!S.wet || S.wet.b !== b) { const lo = Math.max(day, b * SEASON_DAYS + 1, 3), hi = (b + 1) * SEASON_DAYS; S.wet = { b, d: lo + Math.floor(Math.random() * (hi - lo + 1)) }; }
+  return S.wet.d;
+}
 function rollEvents(day) {
   const out = [];
   if (day < 3) return out;
+  if (wetDay(day) === day) out.push({ id: season(day) === 3 ? 'sneeuw' : 'regen', vis: 0.75 });
+  const wet = out.length > 0;
   const se = season(day), hasCool = S.objs.some(o => FURN[o.type].disp === 'koel' || FURN[o.type].disp === 'vries');
-  const defs = [['hype', 10], ['buurt', 8], ['feestdag', 5], ['hitte', se === 1 ? 8 : se === 0 ? 2 : 0], ['regen', se === 3 ? 3 : se === 2 ? 13 : se === 1 ? 7 : 10], ['sneeuw', se === 3 ? 9 : 0], ['concurrent', 6],
+  const defs = [['hype', 10], ['buurt', 8], ['feestdag', 5], ['hitte', wet ? 0 : se === 1 ? 8 : se === 0 ? 2 : 0], ['regen', wet ? 0 : se === 3 ? 1 : se === 2 ? 4 : se === 1 ? 1.5 : 2], ['sneeuw', wet || se !== 3 ? 0 : 2],      // de vaste natte dag is er al; een tweede komt af en toe voor ['concurrent', 6],
     ['storing', hasCool ? (S.upgrades.eco ? 5 : 10) : 0], ['ziek', hired() > 1 ? 8 : 0], ['controle', 8], ['terugroep', 5], ['stroom', 5], ['lekkage', 7], ['vertraging', 6]];
   let n = Math.random() < 0.62 ? 1 : 0;
   if (n && day > 6 && Math.random() < 0.2) n = 2;
   for (let i = 0; i < n; i++) {
-    const pool = defs.filter(d => d[1] > 0 && !out.some(e => e.id === d[0]));
+    const dry = out.some(e => e.id === 'hitte'), rained = out.some(e => e.id === 'regen' || e.id === 'sneeuw');
+    const pool = defs.filter(d => d[1] > 0 && !out.some(e => e.id === d[0]) && !(dry && (d[0] === 'regen' || d[0] === 'sneeuw')) && !(rained && (d[0] === 'hitte' || d[0] === 'regen' || d[0] === 'sneeuw')));
     let tot = pool.reduce((a, d) => a + d[1], 0), x = Math.random() * tot, id = pool[0][0];
     for (const d of pool) { x -= d[1]; if (x <= 0) { id = d[0]; break; } }
     const e = { id };
@@ -6763,7 +7053,8 @@ function wasteFromShelf(o, frac) {
 function startDay() {
   if (S.phase !== 'prep') return;
   S.phase = 'open'; S.paused = false;
-  R.customers = []; R.cmap = new Map(); R.kq = {}; R.res = {}; R.spawnAcc = 0; R.powerOut = 0; R.warnFull = false;
+  R.customers = []; R.cmap = new Map(); R.kq = {}; R.res = {}; R.spawnAcc = 0; R.powerOut = 0; R.warnFull = false; R.cars = []; R.nextCar = 1;
+  if (!S.seen.park) { S.seen.park = 1; logMsg('🅿️', 'Customers now also come by car. Under Shop you can see the car park and expand it.', 'info'); }
   for (const e of S.staff) if (e.rt) dropTask(e);
   FX.sfx('open'); FX.dirty();
   const manned = S.objs.some(o => o.type === 'kassa' && o.open !== false), self = S.objs.some(o => o.type === 'zelfscan' && o.open !== false);
@@ -6798,13 +7089,15 @@ function simulate(dt) {       // dt in spelminuten
     else {
       // Poisson-proces: kans per stapje, zodat klanten onregelmatig binnenkomen
       if (Math.random() < arrivalRate() * dt / 60) {
-        if (R.customers.length < maxCustomers() && Math.random() < crowdFactor()) spawnCustomer();
+        if (R.customers.length < maxCustomers() && Math.random() < crowdFactor()) { if (Math.random() < carShare()) arriveByCar(); else spawnCustomer(); }
         else S.today.passed = (S.today.passed || 0) + 1;        // te druk: deze klant loopt door
       }
     }
   }
   for (const c of R.customers) updCustomer(c, dt);
   if (R.customers.some(c => c.gone)) { for (const c of R.customers) if (c.gone) R.cmap.delete(c.id); R.customers = R.customers.filter(c => !c.gone); }
+  for (const car of R.cars) updCar(car, dt);
+  if (R.cars.some(a => a.gone)) R.cars = R.cars.filter(a => !a.gone);
   updKassas(dt);
   for (const e of S.staff) updStaff(e, dt);
   // de eigenaar lost zelf ook (langzaam) leveringen
@@ -6827,14 +7120,14 @@ function expireStock() {
   S.today.waste = r2(S.today.waste + v);
   return out;
 }
-function dayProfit(t) { return r2(t.rev + (t.extra || 0) - t.cogs - t.waste - t.salaries - t.rent - t.energy - t.marketing - t.interest - t.fines - t.fees); }
+function dayProfit(t) { return r2(t.rev + (t.extra || 0) + (t.park || 0) - t.cogs - t.waste - t.salaries - t.rent - t.energy - t.marketing - t.interest - t.fines - t.fees); }
 function endDay() {
   const t = S.today;
   // resterende klanten rekenen direct af
   for (const c of R.customers) {
     if (c.state !== 'leave' && !c.done) { if (c.cart.length && !c.thief) recordSale(c); else if (c.thief) { for (const it of c.cart) addStock(it.pid, it.b); c.cart = []; c.scared = true; } finishCustomer(c); }
   }
-  R.customers = []; R.cmap = new Map(); R.kq = {}; R.res = {}; R.powerOut = 0;
+  R.customers = []; R.cmap = new Map(); R.kq = {}; R.res = {}; R.powerOut = 0; R.cars = [];
   if (R.selA && R.selA.k === 'c') R.selA = null;
   for (const e of S.staff) if (e.rt) { dropTask(e); e.rt.chase = null; }
   const hoursF = (S.closeTime - DAY_START) / (13 * 60);
@@ -6900,12 +7193,21 @@ function buyUpgrade(id) {
   spend(u.cost, 'invest'); S.upgrades[id] = S.day;
   logMsg(u.icon, 'Upgrade bought: ' + u.name + '.', 'good'); FX.sfx('level'); FX.layout(); FX.dirty();
 }
+function buyParking() {
+  const n = PARK_LV[S.park.lv + 1]; if (!n || S.expansion < n.exp) return;
+  if (S.cash < n.cost) { FX.toast('Not enough money to expand the car park.', 'bad'); FX.sfx('err'); return; }
+  spend(n.cost, 'invest'); S.park.lv++;
+  logMsg('🅿️', `The car park has been expanded to ${n.n} spaces.`, 'good');
+  FX.sfx('level'); checkMissions(); FX.dirty();
+}
+function setParkFee(v) { if (S.expansion >= PARK_FEE_EXP && PARK_FEES.includes(v)) S.park.fee = v; }
 function buyExpansion() {
   const n = EXPANSIONS[S.expansion + 1]; if (!n || S.level < n.lvl) return;
   if (S.cash < n.cost) { FX.toast('Not enough money for the expansion.', 'bad'); FX.sfx('err'); return; }
   spend(n.cost, 'invest');
   const oldDock = dockTile();
   S.expansion++;
+  R.cars = []; for (const c of R.customers) c.car = 0;        // de voorgevel schuift op: de parkeerplaats wordt opnieuw ingedeeld
   rebuildGrid();
   for (const e of S.staff) if (e.rt) { e.rt.nx = null; e.rt.wtile = null; }
   logMsg(n.icon, 'Congratulations: you now have a ' + n.name.toLowerCase() + ' of ' + n.w + ' × ' + n.h + ' tiles! You may stock ' + n.maxProd + ' different products. The entrance is on the new shop front.', 'good');
@@ -6960,6 +7262,8 @@ function backupSave() {
 function migrate(d) {
   if (!d || typeof d !== 'object' || !Array.isArray(d.objs) || typeof d.cash !== 'number') return null;
   const base = blankState(), s = Object.assign({}, base, d);
+  // opgeslagen spel van vóór de parkeerplaats: geef een parkeerplaats die bij het formaat past, zodat je geen klanten kwijtraakt
+  s.park = d.park && typeof d.park === 'object' ? { lv: clamp(d.park.lv | 0, 0, PARK_LV.length - 1), fee: +d.park.fee || 0 } : { lv: clamp((d.expansion | 0) - 1, 0, PARK_LV.length - 1), fee: 0 };
   for (const k of ['stats', 'settings', 'contracts', 'prices', 'avgCost']) s[k] = Object.assign({}, base[k], d[k] || {});
   s.today = Object.assign(freshToday(), d.today || {});
   for (const k of ['stock', 'auto', 'hist', 'upgrades', 'missionsDone', 'seen']) if (!s[k] || typeof s[k] !== 'object') s[k] = {};
@@ -7048,10 +7352,10 @@ function resizeCanvas() {
 }
 const compactUI = () => window.matchMedia('(max-width:820px),(max-height:560px)').matches;
 function fitCam() {
-  const cp = compactUI(), w = gw() + (cp ? 0.9 : 2.6), h = gh() + (cp ? 3.3 : 5.0);      // op een telefoon zo min mogelijk rand
+  const cp = compactUI(), w = gw() + (cp ? 0.9 : 2.6), h = gh() + (cp ? 3.3 : 5.45) + PARK_D;      // op een telefoon zo min mogelijk rand; de parkeerplaats hoort in beeld
   cam.ts = clamp(Math.min(VW / w, VH / h), 12, 72);
   cam.x = (VW - gw() * cam.ts) / 2;
-  cam.y = cp ? (VH - (gh() + 2.5) * cam.ts) / 2 + 0.75 * cam.ts : (VH - (gh() + 4.4) * cam.ts) / 2 + 1.05 * cam.ts;
+  cam.y = cp ? (VH - (gh() + 2.5 + PARK_D) * cam.ts) / 2 + 0.75 * cam.ts : (VH - (gh() + 4.4 + PARK_D) * cam.ts) / 2 + 1.05 * cam.ts;
   cam.user = false;
 }
 function rr(c, x, y, w, h, r) {
@@ -7580,6 +7884,39 @@ function drawGrass(c, ts, se) {
   const k = ts / GRASS.px;
   c.save(); c.translate(cam.x, cam.y); c.scale(k, k); c.fillStyle = p; c.fillRect(-cam.x / k, -cam.y / k, VW / k + 1, VH / k + 1); c.restore();
 }
+/* ---------- parkeerplaats ---------- */
+function parkSpan() { let lo = 1e9, hi = -1e9; for (let k = 0, n = parkN(); k < n; k++) { const x = bayX(k); if (x < lo) lo = x; if (x > hi) hi = x; } return [lo - BAY_W / 2, hi + BAY_W / 2]; }
+function drawParking(c, ts, se, span) {
+  const lo = span[0], hi = span[1], py = parkY(), sy = streetY(), x = X(lo), wpx = (hi - lo) * ts;
+  c.fillStyle = '#c4bfb4'; c.fillRect(x - ts * 0.1, Y(py), wpx + ts * 0.2, (sy - py) * ts);        // betonrand om de vakken
+  c.fillStyle = '#737985'; c.fillRect(x, Y(py), wpx, (sy - py) * ts + 1);
+  if (se === 3) { c.fillStyle = 'rgba(255,255,255,.2)'; c.fillRect(x, Y(py), wpx, (sy - py) * ts); }
+  const lw = Math.max(1.5, ts * 0.05); c.fillStyle = '#eef0f2';
+  for (let k = 0, n = Math.round((hi - lo) / BAY_W); k <= n; k++) c.fillRect(X(lo + k * BAY_W) - lw / 2, Y(py + 0.14), lw, (PARK_D - 0.32) * ts);
+  c.fillRect(x - lw / 2, Y(py + 0.14) - lw / 2, wpx + lw, lw);
+  // blauw P-bord op de berm
+  const bx = X(lo - 0.45), by = Y(py + 0.95), s = ts * 0.46;
+  c.save();
+  c.fillStyle = 'rgba(25,35,55,.18)'; c.beginPath(); c.ellipse(bx, by + ts * 0.42, ts * 0.16, ts * 0.06, 0, 0, 6.3); c.fill();
+  c.fillStyle = '#7b8494'; c.fillRect(bx - ts * 0.03, by - ts * 0.1, ts * 0.06, ts * 0.52);
+  c.fillStyle = '#2f6fd6'; rr(c, bx - s / 2, by - s * 1.05, s, s, s * 0.16); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = Math.max(1, s * 0.07); c.stroke();
+  c.fillStyle = '#fff'; c.font = '800 ' + Math.round(s * 0.74) + 'px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('P', bx, by - s * 0.52);
+  c.restore();
+}
+function drawCar(c, car, ts) {
+  const px = X(car.x), py = Y(car.y), L = ts * 1.9 * 104 / 96, W = ts * 0.95 * 56 / 48;
+  if (px < -L || px > VW + L || py < -L || py > VH + L) return;
+  c.save(); c.translate(px + ts * 0.05, py + ts * 0.09); c.rotate(car.a); c.fillStyle = 'rgba(20,25,40,.22)'; rr(c, -ts * 0.95, -ts * 0.475, ts * 1.9, ts * 0.95, ts * 0.22); c.fill(); c.restore();
+  c.save(); c.translate(px, py); c.rotate(car.a);
+  const spr = sprOn() && carSprite(car.kind, car.col);
+  if (spr) sprBlit(c, spr, -L / 2, -W / 2, L, W);
+  else {        // zonder sprites: een eenvoudige auto van bovenaf
+    c.fillStyle = CAR_COLS[car.col]; rr(c, -ts * 0.95, -ts * 0.44, ts * 1.9, ts * 0.88, ts * (car.kind ? 0.12 : 0.24)); c.fill();
+    c.fillStyle = '#2c3b57'; if (car.kind) c.fillRect(ts * 0.48, -ts * 0.34, ts * 0.22, ts * 0.68); else { c.fillRect(-ts * 0.6, -ts * 0.34, ts * 1.02, ts * 0.68); c.fillStyle = CAR_COLS[car.col]; c.fillRect(-ts * 0.4, -ts * 0.3, ts * 0.6, ts * 0.6); }
+  }
+  c.restore();
+}
+
 const SCN = { key: '', trees: [] };
 function sceneTrees() {        // vaste plekken voor de bomen rond de winkel; ze schuiven mee als de winkel groeit
   const w = gw(), h = gh(), key = w + '|' + h;
@@ -7592,7 +7929,7 @@ function sceneTrees() {        // vaste plekken voor de bomen rond de winkel; ze
     add(-2.0 - seeded(n + 60) * 1.5 - (r % 2) * 2.7, y);
     if (y + 0.4 > 5.7 && y + 0.4 <= h + 0.5) add(w + 2.1 + seeded(n + 70) * 1.5 + ((r + 1) % 2) * 2.7, y + 0.4);      // rechts blijft de route van de vrachtwagen vrij
   }
-  for (let x = -7.6; x <= w + 7.6; x += 2.2 + seeded(n + 81) * 1.8) add(x, h + 7.6 + seeded(n + 90) * 1.0);       // overkant van de straat
+  for (let x = -7.6; x <= w + 7.6; x += 2.2 + seeded(n + 81) * 1.8) add(x, h + 8.0 + PARK_D + seeded(n + 90) * 1.0);       // overkant van de straat
   L.sort((a, b) => a.y - b.y);
   SCN.key = key; SCN.trees = L;
   return L;
@@ -7639,23 +7976,31 @@ function render() {
   c.fillStyle = '#d9d5cc'; c.fillRect(0, Y(h + 0.82), VW, ts * 1.85);
   c.fillStyle = '#c4bfb4'; c.fillRect(0, Y(h + 2.6), VW, ts * 0.1);
   c.fillStyle = 'rgba(0,0,0,.05)'; for (let x = x0 + 1; x * ts + cam.x < VW; x++) c.fillRect(X(x), Y(h + 0.82), 1, ts * 1.78);
-  c.fillStyle = '#5c626d'; c.fillRect(0, Y(h + 2.7), VW, ts * 1.7);
-  c.fillStyle = '#f1e9c9'; for (let x = x0 - x0 % 2; x * ts + cam.x < VW; x += 2) c.fillRect(X(x), Y(h + 3.5), ts * 1.1, ts * 0.07);
-  c.fillStyle = '#c4bfb4'; c.fillRect(0, Y(h + 4.4), VW, ts * 0.1);        // stoeprand aan de overkant
+  // tussen de stoep en de straat ligt een berm met de parkeervakken; de straat ligt daaronder
+  const sy = streetY(), span = parkSpan();
+  c.fillStyle = '#c4bfb4'; c.fillRect(0, Y(sy - 0.1), VW, ts * 0.1);
+  c.fillStyle = '#5c626d'; c.fillRect(0, Y(sy), VW, ts * 1.7);
+  c.fillStyle = '#f1e9c9'; for (let x = x0 - x0 % 2; x * ts + cam.x < VW; x += 2) c.fillRect(X(x), Y(sy + 0.8), ts * 1.1, ts * 0.07);
+  c.fillStyle = '#c4bfb4'; c.fillRect(0, Y(sy + 1.7), VW, ts * 0.1);        // stoeprand aan de overkant
+  drawParking(c, ts, se, span);
   if (se === 3) {        // winter: besneeuwde stoep, sneeuwrand langs de weg
     c.fillStyle = 'rgba(255,255,255,.4)'; c.fillRect(0, Y(h + 0.82), VW, ts * 1.78);
-    c.fillStyle = 'rgba(240,246,252,.5)'; c.fillRect(0, Y(h + 2.7), VW, ts * 0.2); c.fillRect(0, Y(h + 4.2), VW, ts * 0.2);
+    c.fillStyle = 'rgba(240,246,252,.5)'; c.fillRect(0, Y(sy + 1.5), VW, ts * 0.2);
     c.fillStyle = '#f7fafd';
-    for (let x = x0; x * ts + cam.x < VW; x++) for (const yy of [h + 2.62, h + 4.46]) { c.beginPath(); c.ellipse(X(x + 0.5 + (seeded(x * 3 + yy) - 0.5) * 0.3), Y(yy), ts * (0.48 + seeded(x * 7 + 2) * 0.2), ts * (0.1 + seeded(x * 5 + 4) * 0.05), 0, 0, 6.3); c.fill(); }
+    for (let x = x0; x * ts + cam.x < VW; x++) for (const yy of [h + 2.62, sy - 0.06, sy + 1.76]) {
+      if (yy < sy + 1 && x + 1 > span[0] - 0.2 && x < span[1] + 0.2) continue;        // bij de parkeervakken is geveegd
+      c.beginPath(); c.ellipse(X(x + 0.5 + (seeded(x * 3 + yy - h) - 0.5) * 0.3), Y(yy), ts * (0.48 + seeded(x * 7 + 2) * 0.2), ts * (0.1 + seeded(x * 5 + 4) * 0.05), 0, 0, 6.3); c.fill();
+    }
   } else if (se === 2) {        // herfst: afgewaaid blad op de stoep en in de goot
     for (let x = x0; x * ts + cam.x < VW; x++) for (let k = 0; k < 2; k++) {
-      const r1 = seeded(x * 13 + k * 7 + 1), r2 = seeded(x * 17 + k * 5 + 2), lx = X(x + r1), ly = Y(h + (k ? 2.5 + r2 * 0.32 : 0.92 + r2 * 1.6));
+      const r1 = seeded(x * 13 + k * 7 + 1), r2 = seeded(x * 17 + k * 5 + 2), lx = X(x + r1), ly = Y(k ? sy - 0.02 + r2 * 0.3 : h + 0.92 + r2 * 1.6);
       c.fillStyle = LEAF_COL[Math.floor(seeded(x * 19 + k) * LEAF_COL.length)];
       c.beginPath(); c.ellipse(lx, ly, ts * 0.085, ts * 0.045, r1 * 3.1, 0, 6.3); c.fill();
     }
   }
   c.drawImage(bg, cam.x + BGX * ts, cam.y + BGY * ts, bg.width * ts / bgSc, bg.height * ts / bgSc);
   for (const t of sceneTrees()) drawTree(c, t, se, ts);
+  if (R.cars && R.cars.length) { for (const car of R.cars) if (car.st === 'parked' || car.st === 'load') drawCar(c, car, ts); for (const car of R.cars) if (car.st !== 'parked' && car.st !== 'load') drawCar(c, car, ts); }
 
   // bouwmodus: raster en zones
   const b = R.build;
@@ -8174,7 +8519,26 @@ function sprPreload() {        // zodat de plaatjes klaarstaan voordat ze nodig 
   kassaSprite(1, 2, 0, 0, 0, 1, true); kassaSelfSprite(1, 1, true);
   for (const t in DECO_SPR) for (const se of (t === 'seizoen' ? [0, 1, 2, 3] : [0])) decoSprite(t, se);
   for (let se = 0; se < 4; se++) for (let k = 0; k < 3; k++) treeSprite(k, se);
+  for (let k = 0; k < 2; k++) for (let i = 0; i < CAR_COLS.length; i++) carSprite(k, i);
 }
+
+/* ---------- auto's van bovenaf, neus naar rechts: personenauto (0) en bestelbus (1) ---------- */
+function carSVG(kind, col) {
+  const O = SPR_O;
+  let b = [[17, 2.5], [17, 47.5], [70, 2.5], [70, 47.5]].map(q => `<rect x="${q[0]}" y="${q[1]}" width="15" height="6" rx="2.5" fill="#23252d"/>`).join('');
+  b += `<rect x="${kind ? 78 : 65}" y="3.2" width="5" height="4" rx="1.3" fill="${col}"${O}/><rect x="${kind ? 78 : 65}" y="48.8" width="5" height="4" rx="1.3" fill="${col}"${O}/>`;
+  b += `<rect x="4" y="6" width="96" height="44" rx="${kind ? 7 : 13}" fill="${col}"${O}/>`;
+  if (kind) {
+    b += `<rect x="9" y="10" width="64" height="36" rx="4" fill="#fff" opacity=".17"/><path d="M25 10v36M41 10v36M57 10v36" stroke="#000" stroke-width="1" opacity=".1"/>`;
+    b += `<rect x="76" y="10.5" width="13" height="35" rx="4.5" fill="#2c3b57"/><path d="M79 13l7 1.5v7l-7-1z" fill="#fff" opacity=".22"/>`;
+  } else {
+    b += `<rect x="20" y="10.5" width="55" height="35" rx="9.5" fill="#2c3b57"/><rect x="31" y="12.6" width="31" height="30.8" rx="5" fill="${col}"/><rect x="31" y="12.6" width="31" height="30.8" rx="5" fill="#fff" opacity=".17"/>`;
+    b += `<path d="M65 14.5l7 2.5v6l-7-1.5z" fill="#fff" opacity=".24"/><path d="M80 13Q86 28 80 43" fill="none" stroke="#000" stroke-width="1.2" opacity=".13"/>`;
+  }
+  b += `<rect x="95" y="11" width="4.6" height="8" rx="2" fill="#fff3b0"/><rect x="95" y="37" width="4.6" height="8" rx="2" fill="#fff3b0"/><rect x="4.4" y="11" width="3.6" height="8" rx="1.6" fill="#e23b3b"/><rect x="4.4" y="37" width="3.6" height="8" rx="1.6" fill="#e23b3b"/>`;
+  return svgWrap(208, 112, '0 0 104 56', b);
+}
+function carSprite(kind, col) { return sprGet('car|' + kind + col, 208, 112, () => carSVG(kind, CAR_COLS[col])); }
 
 /* ---------- bomen buiten: 3 soorten (loofboom, berk, spar) × 4 seizoenen ---------- */
 const TREE_BASE = 119.5 / 128;      // hoogte van de voet van de stam in het plaatje
@@ -8273,6 +8637,22 @@ function drawBasketStation(c, ts, h) {
 
 /* ============================ 5. INTERFACE ============================ */
 const $ = s => document.querySelector(s);
+/* ---------- parkeerplaats in het menu Winkel ---------- */
+function parkBlock() {
+  const lv = PARK_LV[S.park.lv], n = PARK_LV[S.park.lv + 1], used = (R.cars || []).filter(a => a.bay >= 0).length, t = S.today;
+  let h = `<h3>🅿️ Car park</h3><div class="card flat"><div class="kv"><span>Now</span><b>${lv.n} spaces · ${used} taken</b></div>`;
+  h += `<div class="kv sub"><span>Today</span><b>${t.cars || 0} parked · ${t.parkLost || 0} drove on</b></div>`;
+  if (n) {
+    const lock = S.expansion < n.exp;
+    h += `<button class="btn primary wide" data-act="parkUp" ${lock ? 'disabled' : ''}>${lock ? `🔒 ${n.n} spaces · from ${EXPANSIONS[n.exp].name} · ${eur(n.cost)}` : `🅿️ Expand to ${n.n} spaces for ${eur(n.cost)}`}</button>`;
+  } else h += '<p class="hint">The car park is as large as it can get.</p>';
+  h += `<p class="hint">About ${Math.round(carShare() * 100)}% of your customers come by car, and that share grows as your shop grows. Customers who come by car buy more. When the car park is full, half of them drive on.</p>`;
+  h += `<div class="kv"><span>Parking fee</span><b>${S.park.fee ? `${eur2(S.park.fee)} per car` : 'Free'}</b></div>`;
+  if (S.expansion >= PARK_FEE_EXP) h += '<div class="row">' + PARK_FEES.map(f => `<button class="btn small ${S.park.fee === f ? 'primary' : ''}" data-act="parkFee" data-arg="${f}">${f ? eur2(f) : 'Free'}</button>`).join('') + '</div><p class="hint">Every euro of parking fee costs you about 10% of the customers who come by car. It pays off mainly when your car park is often full.</p>';
+  else h += `<p class="hint">🔒 You can charge for parking from the ${EXPANSIONS[PARK_FEE_EXP].name} format.</p>`;
+  return h + '</div>';
+}
+
 /* ---------- seizoenen in de menu's ---------- */
 const szPct = f => (f > 1 ? '+' : '−') + Math.abs(Math.round((f - 1) * 100)) + '%';
 function szBadge(p) {        // labeltje achter de productnaam: loopt dit product nu beter of slechter dan normaal?
@@ -8814,7 +9194,7 @@ const PANELS = {
       h += '<div class="ladder">';
       EXPANSIONS.forEach((e, i) => { h += `<span class="${i < S.expansion ? 'done' : i === S.expansion ? 'cur' : ''}" data-tip="${esc(e.name + ' – ' + e.w + ' × ' + e.h + ' tiles, max. ' + e.maxProd + ' products, from level ' + e.lvl + (i ? ', ' + eur(e.cost) : ''))}">${e.icon}</span>`; });
       h += '</div><p class="hint">A larger format draws more people and offers room for more products and staff. Your layout stays in place; the space grows to the right and to the front.</p>';
-      h += '</div><h3>Opening hours</h3><div class="row">';
+      h += '</div>' + parkBlock() + '<h3>Opening hours</h3><div class="row">';
       for (const t of [18, 20, 22]) {
         const lock = t === 22 && !S.upgrades.laat;
         h += `<button class="btn small ${S.closeTime === t * 60 ? 'primary' : ''}" data-act="hours" data-arg="${t}" ${lock ? 'disabled' : ''} data-tip="${t === 18 ? 'Shorter hours: lower wage and energy costs, happier staff, but you miss the evening customers.' : t === 20 ? 'Standard.' : lock ? 'Buy the Late opening upgrade first.' : 'Longer hours: extra revenue, but higher costs and more tired staff.'}">08:00 – ${t}:00${lock ? ' 🔒' : ''}</button>`;
@@ -8980,11 +9360,13 @@ function showSummary() {
   if (t.waste) h += row('Shrinkage', eur2(t.waste), 'sub'); if (t.marketing) h += row('Marketing', eur2(t.marketing), 'sub'); if (t.fees) h += row('Delivery fees', eur2(t.fees), 'sub');
   if (t.interest) h += row('Interest', eur2(t.interest), 'sub'); if (t.fines) h += row('Fines & repairs', eur2(t.fines), 'sub');
   if (t.extra) h += row('Fines from shoplifters', '+ ' + eur2(t.extra), 'sub');
+  if (t.park) h += row('Parking fee', '+ ' + eur2(t.park), 'sub');
   h += row('Cash flow today', eur2(s.cashflow), 'total');
   h += '</div><div><h3>Points of attention</h3>';
   const ex = Object.entries(s.expired);
   if (ex.length) h += `<p class="warn">🗑️ Thrown away past its date: ${ex.map(([pid, q]) => pic(PROD[pid]) + '×' + q).join('  ')}</p>`;
   if (s.dockLoss) h += `<p class="warn">🏭 ${s.dockLoss} items were lost on the loading dock overnight. Make sure there is enough stockroom space and enough people to unload.</p>`;
+  if (t.parkLost) h += '<p class="warn">🅿️ ' + (t.parkLost === 1 ? 'One car drove on because the car park was full.' : `${t.parkLost} cars drove on because the car park was full.`) + ' You can expand it under Shop.</p>';
   if (t.passed) h += `<p class="warn">🚶 ${t.passed} people walked on because it was too busy (full or long queues). More checkouts or a larger format helps.</p>`;
   if (t.caught || t.escaped) h += `<p class="${t.escaped ? 'warn' : 'good'}">🚨 Shoplifters: ${t.caught || 0} caught, ${t.escaped || 0} escaped${t.stolen ? ' (damage ' + eur2(t.stolen) + ')' : ''}.${t.escaped && !S.staff.some(e => e.role === 'bewaker') ? ' A security guard or cameras help.' : ''}</p>`;
   const rs = Object.entries(t.reasons).sort((a, b) => b[1] - a[1]).slice(0, 3);
@@ -9116,6 +9498,8 @@ const ACTIONS = {
   repay(a) { repayLoan(+a); renderPanel(true); },
   upgrade(a) { buyUpgrade(a); renderPanel(true); },
   expand() { buyExpansion(); renderPanel(true); },
+  parkUp() { buyParking(); renderPanel(true); },
+  parkFee(a) { setParkFee(+a); renderPanel(true); },
   contract(a) { buyContract(a); renderPanel(true); },
   hours(a) { if (S.phase !== 'prep') { toast('You can only change opening hours before the day starts.', 'bad'); return; } S.closeTime = +a * 60; renderPanel(true); },
   campaign(a) { startCampaign(a, UI.actieCat); renderPanel(true); },
@@ -9414,7 +9798,7 @@ function frame(t) {
     if (res === 'corrupt') toast('Your save could not be read. A new game has been started; the old data has been kept separately.', 'bad');
   }
   window.__cam = () => cam;
-  window.__ST = { get S() { return S; }, R, simulate, startDay, nextDay, endDay, ACTIONS, UI, placeOrder, orderAdvice, fillShelf, hireStaff, buyObj, canPlace, checkMissions, saveGame, serialize, migrate, addXp, accuse, spawnCustomer, selectAgent, countBlocked, adviceCart, sellObj, setSlot, carryBlocked, maxProducts, staffCap, hired, stockQty, whCap, whUse, queueTiles, __EXP: EXPANSIONS, ATLAS, xpNeed, objField, tileIdxOf, storeCapOf, cancelOrder, cancelFee, orderEta, buySpot, demandBoost, musicTick, capOf, upgradeShelf, basketMax, basketTier, sfx, isRain, SPR, __MISSIONS: MISSIONS, __P: P, __FURN: FURN, __UPG: UPG, __unlocked: unlocked, buyUpgrade, kassaOpen, rebuildGrid, makeList, popMult, season, seasonF, seasonMovers, rollEvents, isSnow, sceneTrees };
+  window.__ST = { get S() { return S; }, R, simulate, startDay, nextDay, endDay, ACTIONS, UI, placeOrder, orderAdvice, fillShelf, hireStaff, buyObj, canPlace, checkMissions, saveGame, serialize, migrate, addXp, accuse, spawnCustomer, selectAgent, countBlocked, adviceCart, sellObj, setSlot, carryBlocked, maxProducts, staffCap, hired, stockQty, whCap, whUse, queueTiles, __EXP: EXPANSIONS, ATLAS, xpNeed, objField, tileIdxOf, storeCapOf, cancelOrder, cancelFee, orderEta, buySpot, demandBoost, musicTick, capOf, upgradeShelf, basketMax, basketTier, sfx, isRain, SPR, __MISSIONS: MISSIONS, __P: P, __FURN: FURN, __UPG: UPG, __unlocked: unlocked, buyUpgrade, kassaOpen, rebuildGrid, buyParking, setParkFee, parkN, bayX, freeBay, arriveByCar, carShare, wetDay, makeList, popMult, season, seasonF, seasonMovers, rollEvents, isSnow, sceneTrees };
   requestAnimationFrame(t => { lastT = t; requestAnimationFrame(frame); });
 })();
 

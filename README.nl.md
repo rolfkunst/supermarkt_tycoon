@@ -4,7 +4,7 @@ Supermarkt-managementspel in één zelfstandig HTML-bestand: `index.html`.
 Openen in een moderne browser is genoeg, op een computer of een telefoon. Geen server, installatie of internet nodig.
 Het spel is er in het Nederlands en het Engels (wisselen onder Opties). English readme: [README.md](README.md).
 
-**Huidige versie: 3.8.0**
+**Huidige versie: 3.9.0**
 
 ## Over dit project
 
@@ -17,7 +17,8 @@ Dit spel is gevibecoded: bedacht, getest en bijgestuurd door Rolf Kunst; alle co
 3. Klik op een schap om het bij te vullen of het product te wisselen. Klik op een vlek om hem op te ruimen.
 4. Aan het einde van de dag betaal je lonen, huur en energie en zie je de dagsamenvatting.
 5. Omzet en tevreden klanten leveren XP op. Hogere niveaus geven nieuwe producten, meubels, upgrades en winkelruimte.
-6. Elke week wisselt het seizoen. Je ziet het aan het gras en de bomen, en klanten vragen dan om andere producten: ijs en fris in de zomer, thee en rookworst in de winter. Bij **Nieuws** staat wat er nu goed loopt.
+6. Een deel van je klanten komt met de auto en heeft een parkeerplek nodig. Bij **Winkel** breid je de parkeerplaats uit.
+7. Elke week wisselt het seizoen. Je ziet het aan het gras en de bomen, en klanten vragen dan om andere producten: ijs en fris in de zomer, thee en rookworst in de winter. Bij **Nieuws** staat wat er nu goed loopt.
 
 ## Besturing
 
@@ -57,6 +58,18 @@ python3 build.py index.html
 
 ## Changelog
 
+### 3.9.0 (13-12-2026) – Auto's en parkeerplaats
+
+- **Klanten komen ook met de auto.** Ze rijden over de straat aan, draaien een parkeervak in, stappen uit, pakken een mandje, doen boodschappen, lopen terug naar de auto en rijden weer weg.
+- **Parkeerplaats** tussen de stoep en de straat, voor de winkel. Je begint met 3 plekken.
+- **Uitbreiden** kan bij **Winkel**, in zeven stappen: 5, 8, 12, 17, 23, 30 en 38 plekken (€ 300 tot € 20.000). Elke stap komt vrij bij een groter winkelformaat.
+- Hoe groter je winkel, hoe meer klanten met de auto komen: van 12% bij de marktkraam tot 54% bij de hypermarkt. Wie met de auto komt, koopt ongeveer een derde meer.
+- **Vol is vol**: is er geen plek, dan parkeert de helft verderop en komt lopen; de andere helft rijdt door (je ziet 🅿️ Vol!). Het dagoverzicht meldt hoeveel auto's doorreden.
+- **Parkeergeld** (vanaf Grote supermarkt): gratis, € 0,50, € 1, € 1,50 of € 2 per auto. Elke euro kost ongeveer 10% van de autoklanten, dus het loont vooral als je parkeerplaats vaak vol staat. De opbrengst staat in het dagoverzicht.
+- Een opgeslagen spel van een eerdere versie krijgt een parkeerplaats die bij het formaat past.
+- **Weer**: elk seizoen heeft nu minstens één regendag (in de winter: een sneeuwdag). Een tweede natte dag in hetzelfde seizoen komt af en toe voor. Een hittegolf valt nooit samen met regen.
+- De straat ligt nu onder de parkeerplaats; het beeld is daarop aangepast.
+
 ### 3.8.0 (11-12-2026) – Seizoenen
 
 - **Seizoenen zijn nu te zien.** Elk seizoen duurt een week (lente, zomer, herfst, winter; na 28 dagen begint het opnieuw).
@@ -69,7 +82,7 @@ python3 build.py index.html
 - Achter de productnaam in **Prijzen** (Assortiment & prijzen) en **Bestellen** staat een labeltje als een product dit seizoen beter of slechter loopt (bijvoorbeeld ☀️ +45%).
 - **Nieuws** toont wat er dit seizoen meer en minder gevraagd wordt, en kondigt twee dagen van tevoren het volgende seizoen aan. Ook het dagoverzicht meldt de wissel.
 - Het **besteladvies** houdt rekening met een seizoen dat morgen begint.
-- **Weer per seizoen**: een hittegolf komt vooral in de zomer, regen het meest in de herfst. In de winter valt er **sneeuw** in plaats van regen (Sneeuwdag): minder bezoekers en een vieze vloer, net als bij regen.
+- **Weer per seizoen**: een hittegolf komt vooral in de zomer, regen het meest in de herfst. In de winter valt er **sneeuw** in plaats van regen (Sneeuwdag): minder bezoekers en een vieze vloer, net als bij regen. (Sinds 3.9.0 heeft elk seizoen minstens één natte dag.)
 - **Seizoensdecoratie**: helpt nu ook gewone producten die in het seizoen goed lopen (+15%); echte seizoensproducten blijven +30%.
 
 ### 3.7.1 (11-12-2026)

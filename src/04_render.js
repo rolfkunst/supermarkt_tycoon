@@ -17,10 +17,10 @@ function resizeCanvas() {
 }
 const compactUI = () => window.matchMedia('(max-width:820px),(max-height:560px)').matches;
 function fitCam() {
-  const cp = compactUI(), w = gw() + (cp ? 0.9 : 2.6), h = gh() + (cp ? 3.3 : 5.0);      // op een telefoon zo min mogelijk rand
+  const cp = compactUI(), w = gw() + (cp ? 0.9 : 2.6), h = gh() + (cp ? 3.3 : 5.45) + PARK_D;      // op een telefoon zo min mogelijk rand; de parkeerplaats hoort in beeld
   cam.ts = clamp(Math.min(VW / w, VH / h), 12, 72);
   cam.x = (VW - gw() * cam.ts) / 2;
-  cam.y = cp ? (VH - (gh() + 2.5) * cam.ts) / 2 + 0.75 * cam.ts : (VH - (gh() + 4.4) * cam.ts) / 2 + 1.05 * cam.ts;
+  cam.y = cp ? (VH - (gh() + 2.5 + PARK_D) * cam.ts) / 2 + 0.75 * cam.ts : (VH - (gh() + 4.4 + PARK_D) * cam.ts) / 2 + 1.05 * cam.ts;
   cam.user = false;
 }
 function rr(c, x, y, w, h, r) {
@@ -549,6 +549,39 @@ function drawGrass(c, ts, se) {
   const k = ts / GRASS.px;
   c.save(); c.translate(cam.x, cam.y); c.scale(k, k); c.fillStyle = p; c.fillRect(-cam.x / k, -cam.y / k, VW / k + 1, VH / k + 1); c.restore();
 }
+/* ---------- parkeerplaats ---------- */
+function parkSpan() { let lo = 1e9, hi = -1e9; for (let k = 0, n = parkN(); k < n; k++) { const x = bayX(k); if (x < lo) lo = x; if (x > hi) hi = x; } return [lo - BAY_W / 2, hi + BAY_W / 2]; }
+function drawParking(c, ts, se, span) {
+  const lo = span[0], hi = span[1], py = parkY(), sy = streetY(), x = X(lo), wpx = (hi - lo) * ts;
+  c.fillStyle = '#c4bfb4'; c.fillRect(x - ts * 0.1, Y(py), wpx + ts * 0.2, (sy - py) * ts);        // betonrand om de vakken
+  c.fillStyle = '#737985'; c.fillRect(x, Y(py), wpx, (sy - py) * ts + 1);
+  if (se === 3) { c.fillStyle = 'rgba(255,255,255,.2)'; c.fillRect(x, Y(py), wpx, (sy - py) * ts); }
+  const lw = Math.max(1.5, ts * 0.05); c.fillStyle = '#eef0f2';
+  for (let k = 0, n = Math.round((hi - lo) / BAY_W); k <= n; k++) c.fillRect(X(lo + k * BAY_W) - lw / 2, Y(py + 0.14), lw, (PARK_D - 0.32) * ts);
+  c.fillRect(x - lw / 2, Y(py + 0.14) - lw / 2, wpx + lw, lw);
+  // blauw P-bord op de berm
+  const bx = X(lo - 0.45), by = Y(py + 0.95), s = ts * 0.46;
+  c.save();
+  c.fillStyle = 'rgba(25,35,55,.18)'; c.beginPath(); c.ellipse(bx, by + ts * 0.42, ts * 0.16, ts * 0.06, 0, 0, 6.3); c.fill();
+  c.fillStyle = '#7b8494'; c.fillRect(bx - ts * 0.03, by - ts * 0.1, ts * 0.06, ts * 0.52);
+  c.fillStyle = '#2f6fd6'; rr(c, bx - s / 2, by - s * 1.05, s, s, s * 0.16); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = Math.max(1, s * 0.07); c.stroke();
+  c.fillStyle = '#fff'; c.font = '800 ' + Math.round(s * 0.74) + 'px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('P', bx, by - s * 0.52);
+  c.restore();
+}
+function drawCar(c, car, ts) {
+  const px = X(car.x), py = Y(car.y), L = ts * 1.9 * 104 / 96, W = ts * 0.95 * 56 / 48;
+  if (px < -L || px > VW + L || py < -L || py > VH + L) return;
+  c.save(); c.translate(px + ts * 0.05, py + ts * 0.09); c.rotate(car.a); c.fillStyle = 'rgba(20,25,40,.22)'; rr(c, -ts * 0.95, -ts * 0.475, ts * 1.9, ts * 0.95, ts * 0.22); c.fill(); c.restore();
+  c.save(); c.translate(px, py); c.rotate(car.a);
+  const spr = sprOn() && carSprite(car.kind, car.col);
+  if (spr) sprBlit(c, spr, -L / 2, -W / 2, L, W);
+  else {        // zonder sprites: een eenvoudige auto van bovenaf
+    c.fillStyle = CAR_COLS[car.col]; rr(c, -ts * 0.95, -ts * 0.44, ts * 1.9, ts * 0.88, ts * (car.kind ? 0.12 : 0.24)); c.fill();
+    c.fillStyle = '#2c3b57'; if (car.kind) c.fillRect(ts * 0.48, -ts * 0.34, ts * 0.22, ts * 0.68); else { c.fillRect(-ts * 0.6, -ts * 0.34, ts * 1.02, ts * 0.68); c.fillStyle = CAR_COLS[car.col]; c.fillRect(-ts * 0.4, -ts * 0.3, ts * 0.6, ts * 0.6); }
+  }
+  c.restore();
+}
+
 const SCN = { key: '', trees: [] };
 function sceneTrees() {        // vaste plekken voor de bomen rond de winkel; ze schuiven mee als de winkel groeit
   const w = gw(), h = gh(), key = w + '|' + h;
@@ -561,7 +594,7 @@ function sceneTrees() {        // vaste plekken voor de bomen rond de winkel; ze
     add(-2.0 - seeded(n + 60) * 1.5 - (r % 2) * 2.7, y);
     if (y + 0.4 > 5.7 && y + 0.4 <= h + 0.5) add(w + 2.1 + seeded(n + 70) * 1.5 + ((r + 1) % 2) * 2.7, y + 0.4);      // rechts blijft de route van de vrachtwagen vrij
   }
-  for (let x = -7.6; x <= w + 7.6; x += 2.2 + seeded(n + 81) * 1.8) add(x, h + 7.6 + seeded(n + 90) * 1.0);       // overkant van de straat
+  for (let x = -7.6; x <= w + 7.6; x += 2.2 + seeded(n + 81) * 1.8) add(x, h + 8.0 + PARK_D + seeded(n + 90) * 1.0);       // overkant van de straat
   L.sort((a, b) => a.y - b.y);
   SCN.key = key; SCN.trees = L;
   return L;
@@ -608,23 +641,31 @@ function render() {
   c.fillStyle = '#d9d5cc'; c.fillRect(0, Y(h + 0.82), VW, ts * 1.85);
   c.fillStyle = '#c4bfb4'; c.fillRect(0, Y(h + 2.6), VW, ts * 0.1);
   c.fillStyle = 'rgba(0,0,0,.05)'; for (let x = x0 + 1; x * ts + cam.x < VW; x++) c.fillRect(X(x), Y(h + 0.82), 1, ts * 1.78);
-  c.fillStyle = '#5c626d'; c.fillRect(0, Y(h + 2.7), VW, ts * 1.7);
-  c.fillStyle = '#f1e9c9'; for (let x = x0 - x0 % 2; x * ts + cam.x < VW; x += 2) c.fillRect(X(x), Y(h + 3.5), ts * 1.1, ts * 0.07);
-  c.fillStyle = '#c4bfb4'; c.fillRect(0, Y(h + 4.4), VW, ts * 0.1);        // stoeprand aan de overkant
+  // tussen de stoep en de straat ligt een berm met de parkeervakken; de straat ligt daaronder
+  const sy = streetY(), span = parkSpan();
+  c.fillStyle = '#c4bfb4'; c.fillRect(0, Y(sy - 0.1), VW, ts * 0.1);
+  c.fillStyle = '#5c626d'; c.fillRect(0, Y(sy), VW, ts * 1.7);
+  c.fillStyle = '#f1e9c9'; for (let x = x0 - x0 % 2; x * ts + cam.x < VW; x += 2) c.fillRect(X(x), Y(sy + 0.8), ts * 1.1, ts * 0.07);
+  c.fillStyle = '#c4bfb4'; c.fillRect(0, Y(sy + 1.7), VW, ts * 0.1);        // stoeprand aan de overkant
+  drawParking(c, ts, se, span);
   if (se === 3) {        // winter: besneeuwde stoep, sneeuwrand langs de weg
     c.fillStyle = 'rgba(255,255,255,.4)'; c.fillRect(0, Y(h + 0.82), VW, ts * 1.78);
-    c.fillStyle = 'rgba(240,246,252,.5)'; c.fillRect(0, Y(h + 2.7), VW, ts * 0.2); c.fillRect(0, Y(h + 4.2), VW, ts * 0.2);
+    c.fillStyle = 'rgba(240,246,252,.5)'; c.fillRect(0, Y(sy + 1.5), VW, ts * 0.2);
     c.fillStyle = '#f7fafd';
-    for (let x = x0; x * ts + cam.x < VW; x++) for (const yy of [h + 2.62, h + 4.46]) { c.beginPath(); c.ellipse(X(x + 0.5 + (seeded(x * 3 + yy) - 0.5) * 0.3), Y(yy), ts * (0.48 + seeded(x * 7 + 2) * 0.2), ts * (0.1 + seeded(x * 5 + 4) * 0.05), 0, 0, 6.3); c.fill(); }
+    for (let x = x0; x * ts + cam.x < VW; x++) for (const yy of [h + 2.62, sy - 0.06, sy + 1.76]) {
+      if (yy < sy + 1 && x + 1 > span[0] - 0.2 && x < span[1] + 0.2) continue;        // bij de parkeervakken is geveegd
+      c.beginPath(); c.ellipse(X(x + 0.5 + (seeded(x * 3 + yy - h) - 0.5) * 0.3), Y(yy), ts * (0.48 + seeded(x * 7 + 2) * 0.2), ts * (0.1 + seeded(x * 5 + 4) * 0.05), 0, 0, 6.3); c.fill();
+    }
   } else if (se === 2) {        // herfst: afgewaaid blad op de stoep en in de goot
     for (let x = x0; x * ts + cam.x < VW; x++) for (let k = 0; k < 2; k++) {
-      const r1 = seeded(x * 13 + k * 7 + 1), r2 = seeded(x * 17 + k * 5 + 2), lx = X(x + r1), ly = Y(h + (k ? 2.5 + r2 * 0.32 : 0.92 + r2 * 1.6));
+      const r1 = seeded(x * 13 + k * 7 + 1), r2 = seeded(x * 17 + k * 5 + 2), lx = X(x + r1), ly = Y(k ? sy - 0.02 + r2 * 0.3 : h + 0.92 + r2 * 1.6);
       c.fillStyle = LEAF_COL[Math.floor(seeded(x * 19 + k) * LEAF_COL.length)];
       c.beginPath(); c.ellipse(lx, ly, ts * 0.085, ts * 0.045, r1 * 3.1, 0, 6.3); c.fill();
     }
   }
   c.drawImage(bg, cam.x + BGX * ts, cam.y + BGY * ts, bg.width * ts / bgSc, bg.height * ts / bgSc);
   for (const t of sceneTrees()) drawTree(c, t, se, ts);
+  if (R.cars && R.cars.length) { for (const car of R.cars) if (car.st === 'parked' || car.st === 'load') drawCar(c, car, ts); for (const car of R.cars) if (car.st !== 'parked' && car.st !== 'load') drawCar(c, car, ts); }
 
   // bouwmodus: raster en zones
   const b = R.build;

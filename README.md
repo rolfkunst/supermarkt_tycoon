@@ -4,7 +4,7 @@ A supermarket management game in a single self-contained HTML file: `index.html`
 Opening it in a modern browser is all it takes, on a computer or a phone. No server, installation or internet connection needed.
 The game is available in Dutch and English (switch under Options). Nederlandse readme: [README.nl.md](README.nl.md).
 
-**Current version: 3.8.0**
+**Current version: 3.9.0**
 
 ## About this project
 
@@ -17,7 +17,8 @@ This game was vibe-coded: designed, play-tested and directed by Rolf Kunst, with
 3. Click a shelf to restock it or swap its product. Click a spill to clean it up.
 4. At the end of the day you pay wages, rent and energy and see the daily summary.
 5. Revenue and happy customers earn XP. Higher levels unlock new products, fixtures, upgrades and shop space.
-6. The season changes every week. You can tell by the grass and the trees, and customers then ask for different products: ice cream and soft drinks in summer, tea and smoked sausage in winter. **News** shows what is selling well right now.
+6. Some of your customers come by car and need a parking space. Expand the car park under **Shop**.
+7. The season changes every week. You can tell by the grass and the trees, and customers then ask for different products: ice cream and soft drinks in summer, tea and smoked sausage in winter. **News** shows what is selling well right now.
 
 ## Controls
 
@@ -57,6 +58,18 @@ python3 build.py index.html
 
 ## Changelog
 
+### 3.9.0 (2026-12-13) – Cars and car park
+
+- **Customers also come by car.** They drive up along the street, turn into a parking space, get out, take a basket, do their shopping, walk back to the car and drive off.
+- **Car park** between the pavement and the street, in front of the shop. You start with 3 spaces.
+- **Expanding** is done under **Shop**, in seven steps: 5, 8, 12, 17, 23, 30 and 38 spaces (€ 300 to € 20,000). Each step unlocks at a larger shop format.
+- The larger your shop, the more customers come by car: from 12% at the market stall to 54% at the hypermarket. Customers who come by car buy about a third more.
+- **Full is full**: when there is no space, half of them park further away and walk; the other half drive on (you see 🅿️ Full!). The day summary reports how many cars drove on.
+- **Parking fee** (from Large supermarket): free, € 0.50, € 1, € 1.50 or € 2 per car. Every euro costs about 10% of the car customers, so it pays off mainly when your car park is often full. The income is shown in the day summary.
+- A saved game from an earlier version gets a car park that matches its format.
+- **Weather**: every season now has at least one rainy day (in winter: a snowy day). A second wet day in the same season happens now and then. A heatwave never coincides with rain.
+- The street now lies below the car park; the view has been adjusted for that.
+
 ### 3.8.0 (2026-12-11) – Seasons
 
 - **Seasons are now visible.** Each season lasts a week (spring, summer, autumn, winter; it starts again after 28 days).
@@ -69,7 +82,7 @@ python3 build.py index.html
 - A small label behind the product name in **Prices** (Range & prices) and **Order** shows when a product sells better or worse this season (for example ☀️ +45%).
 - **News** shows what is in more and less demand this season, and announces the next season two days ahead. The day summary mentions the change as well.
 - The **order advice** takes a season that starts tomorrow into account.
-- **Weather per season**: a heatwave mostly comes in summer, rain mostly in autumn. In winter **snow** falls instead of rain (Snowy day): fewer visitors and a dirty floor, just like rain.
+- **Weather per season**: a heatwave mostly comes in summer, rain mostly in autumn. In winter **snow** falls instead of rain (Snowy day): fewer visitors and a dirty floor, just like rain. (Since 3.9.0 every season has at least one wet day.)
 - **Seasonal decoration**: now also helps regular products that do well in the season (+15%); true seasonal products stay at +30%.
 
 ### 3.7.1 (2026-12-11)

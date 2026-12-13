@@ -1,6 +1,22 @@
 
 /* ============================ 5. INTERFACE ============================ */
 const $ = s => document.querySelector(s);
+/* ---------- parkeerplaats in het menu Winkel ---------- */
+function parkBlock() {
+  const lv = PARK_LV[S.park.lv], n = PARK_LV[S.park.lv + 1], used = (R.cars || []).filter(a => a.bay >= 0).length, t = S.today;
+  let h = `<h3>🅿️ Parkeerplaats</h3><div class="card flat"><div class="kv"><span>Nu</span><b>${lv.n} plekken · ${used} bezet</b></div>`;
+  h += `<div class="kv sub"><span>Vandaag</span><b>${t.cars || 0} geparkeerd · ${t.parkLost || 0} doorgereden</b></div>`;
+  if (n) {
+    const lock = S.expansion < n.exp;
+    h += `<button class="btn primary wide" data-act="parkUp" ${lock ? 'disabled' : ''}>${lock ? `🔒 ${n.n} plekken · vanaf ${EXPANSIONS[n.exp].name} · ${eur(n.cost)}` : `🅿️ Uitbreiden naar ${n.n} plekken voor ${eur(n.cost)}`}</button>`;
+  } else h += '<p class="hint">De parkeerplaats is zo groot als hij kan worden.</p>';
+  h += `<p class="hint">Ongeveer ${Math.round(carShare() * 100)}% van je klanten komt met de auto, en dat worden er meer naarmate je winkel groeit. Wie met de auto komt, koopt meer. Is de parkeerplaats vol, dan rijdt de helft door.</p>`;
+  h += `<div class="kv"><span>Parkeergeld</span><b>${S.park.fee ? `${eur2(S.park.fee)} per auto` : 'Gratis'}</b></div>`;
+  if (S.expansion >= PARK_FEE_EXP) h += '<div class="row">' + PARK_FEES.map(f => `<button class="btn small ${S.park.fee === f ? 'primary' : ''}" data-act="parkFee" data-arg="${f}">${f ? eur2(f) : 'Gratis'}</button>`).join('') + '</div><p class="hint">Elke euro parkeergeld kost je ongeveer 10% van de klanten die met de auto komen. Het loont vooral als je parkeerplaats vaak vol staat.</p>';
+  else h += `<p class="hint">🔒 Parkeergeld vragen kan vanaf het formaat ${EXPANSIONS[PARK_FEE_EXP].name}.</p>`;
+  return h + '</div>';
+}
+
 /* ---------- seizoenen in de menu's ---------- */
 const szPct = f => (f > 1 ? '+' : '−') + Math.abs(Math.round((f - 1) * 100)) + '%';
 function szBadge(p) {        // labeltje achter de productnaam: loopt dit product nu beter of slechter dan normaal?
@@ -542,7 +558,7 @@ const PANELS = {
       h += '<div class="ladder">';
       EXPANSIONS.forEach((e, i) => { h += `<span class="${i < S.expansion ? 'done' : i === S.expansion ? 'cur' : ''}" data-tip="${esc(e.name + ' – ' + e.w + ' × ' + e.h + ' tegels, max. ' + e.maxProd + ' producten, vanaf niveau ' + e.lvl + (i ? ', ' + eur(e.cost) : ''))}">${e.icon}</span>`; });
       h += '</div><p class="hint">Een groter formaat trekt meer publiek en biedt ruimte aan meer producten en personeel. Je inrichting blijft staan; de ruimte groeit naar rechts en naar voren.</p>';
-      h += '</div><h3>Openingstijden</h3><div class="row">';
+      h += '</div>' + parkBlock() + '<h3>Openingstijden</h3><div class="row">';
       for (const t of [18, 20, 22]) {
         const lock = t === 22 && !S.upgrades.laat;
         h += `<button class="btn small ${S.closeTime === t * 60 ? 'primary' : ''}" data-act="hours" data-arg="${t}" ${lock ? 'disabled' : ''} data-tip="${t === 18 ? 'Korter open: minder loon- en energiekosten, tevredener personeel, maar je mist de avondklanten.' : t === 20 ? 'Standaard.' : lock ? 'Koop eerst de upgrade Avondopenstelling.' : 'Langer open: extra omzet, maar hogere kosten en vermoeider personeel.'}">08:00 – ${t}:00${lock ? ' 🔒' : ''}</button>`;
@@ -708,11 +724,13 @@ function showSummary() {
   if (t.waste) h += row('Derving', eur2(t.waste), 'sub'); if (t.marketing) h += row('Marketing', eur2(t.marketing), 'sub'); if (t.fees) h += row('Bezorgkosten', eur2(t.fees), 'sub');
   if (t.interest) h += row('Rente', eur2(t.interest), 'sub'); if (t.fines) h += row('Boetes & reparaties', eur2(t.fines), 'sub');
   if (t.extra) h += row('Boetes van winkeldieven', '+ ' + eur2(t.extra), 'sub');
+  if (t.park) h += row('Parkeergeld', '+ ' + eur2(t.park), 'sub');
   h += row('Cashflow vandaag', eur2(s.cashflow), 'total');
   h += '</div><div><h3>Aandachtspunten</h3>';
   const ex = Object.entries(s.expired);
   if (ex.length) h += `<p class="warn">🗑️ Over de datum weggegooid: ${ex.map(([pid, q]) => pic(PROD[pid]) + '×' + q).join('  ')}</p>`;
   if (s.dockLoss) h += `<p class="warn">🏭 ${s.dockLoss} stuks zijn 's nachts op het laadperron verloren gegaan. Zorg voor genoeg magazijnruimte en mensen om te lossen.</p>`;
+  if (t.parkLost) h += '<p class="warn">🅿️ ' + (t.parkLost === 1 ? 'Eén auto reed door omdat de parkeerplaats vol was.' : `${t.parkLost} auto's reden door omdat de parkeerplaats vol was.`) + ' Uitbreiden kan bij Winkel.</p>';
   if (t.passed) h += `<p class="warn">🚶 ${t.passed} mensen liepen door omdat het te druk was (vol of lange rijen). Meer kassa's of een groter formaat helpt.</p>`;
   if (t.caught || t.escaped) h += `<p class="${t.escaped ? 'warn' : 'good'}">🚨 Winkeldieven: ${t.caught || 0} betrapt, ${t.escaped || 0} ontsnapt${t.stolen ? ' (schade ' + eur2(t.stolen) + ')' : ''}.${t.escaped && !S.staff.some(e => e.role === 'bewaker') ? ' Een beveiliger of camera\'s helpen.' : ''}</p>`;
   const rs = Object.entries(t.reasons).sort((a, b) => b[1] - a[1]).slice(0, 3);
@@ -844,6 +862,8 @@ const ACTIONS = {
   repay(a) { repayLoan(+a); renderPanel(true); },
   upgrade(a) { buyUpgrade(a); renderPanel(true); },
   expand() { buyExpansion(); renderPanel(true); },
+  parkUp() { buyParking(); renderPanel(true); },
+  parkFee(a) { setParkFee(+a); renderPanel(true); },
   contract(a) { buyContract(a); renderPanel(true); },
   hours(a) { if (S.phase !== 'prep') { toast('Openingstijden kun je alleen vóór de start van de dag wijzigen.', 'bad'); return; } S.closeTime = +a * 60; renderPanel(true); },
   campaign(a) { startCampaign(a, UI.actieCat); renderPanel(true); },

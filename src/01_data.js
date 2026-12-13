@@ -13,7 +13,7 @@
 // taal van deze bundel: de lader zet window.__ST_LANG voordat het spel start
 const LANG = (typeof window !== 'undefined' && window.__ST_LANG) || 'nl', NL = LANG === 'nl';
 const DEC = NL ? ',' : '.', THO = NL ? '.' : ',';        // decimaalteken en duizendtalscheiding
-const VERSION = '3.8.0';
+const VERSION = '3.9.0';
 const SAVE_KEY = 'supermarktTycoon.save';
 const SAVE_BACKUP_KEY = 'supermarktTycoon.save.backup';
 const SAVE_CORRUPT_KEY = 'supermarktTycoon.save.corrupt';
@@ -53,6 +53,15 @@ const SEASONS = [
   { n: 'Lente', icon: '🌷' }, { n: 'Zomer', icon: '☀️' }, { n: 'Herfst', icon: '🍂' }, { n: 'Winter', icon: '❄️' }
 ];
 const SEASON_DAYS = 7;
+
+/* Parkeerplaats: een rij vakken tussen de stoep en de straat. */
+const PARK_D = 2.0, BAY_W = 1.2;      // diepte van de strook en breedte van één vak, in tegels
+// uitbreidingen: aantal plekken, prijs en het winkelformaat dat je minstens moet hebben
+const PARK_LV = [{ n: 3 }, { n: 5, cost: 300, exp: 1 }, { n: 8, cost: 750, exp: 2 }, { n: 12, cost: 1600, exp: 3 }, { n: 17, cost: 3400, exp: 4 }, { n: 23, cost: 6500, exp: 5 }, { n: 30, cost: 12000, exp: 6 }, { n: 38, cost: 20000, exp: 7 }];
+const CAR_SHARE = [0.12, 0.16, 0.2, 0.25, 0.3, 0.36, 0.42, 0.48, 0.54];      // deel van de klanten dat met de auto komt, per winkelformaat
+const PARK_FEES = [0, 0.5, 1, 1.5, 2], PARK_FEE_EXP = 5;      // parkeergeld kan vanaf de Grote supermarkt
+const CAR_COLS = ['#d84a3f', '#3d6fd6', '#f3f3ef', '#4c5260', '#f0b429', '#3aa76d', '#b9bec9', '#8a5fcf'];
+const CAR_EDGE = 17;      // zo ver buiten de winkel komen auto's het beeld in en uit
 
 const CATS = {
   agf:     { name: 'Groente & fruit', icon: '🥕', lvl: 1, color: '#5fb548' },

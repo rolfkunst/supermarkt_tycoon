@@ -22,6 +22,18 @@ const eur = v => '€ ' + nf(Math.round(v), 0);
 const eur2 = v => '€ ' + nf(v, 2);
 const timeStr = t => { t = Math.max(0, Math.floor(t)); const h = Math.floor(t / 60) % 24, m = t % 60; return (h < 10 ? '0' : '') + h + ':' + (m < 10 ? '0' : '') + m; };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+/* ---------- parkeerplaats: waar liggen de vakken en de straat ---------- */
+const parkN = () => PARK_LV[S.park.lv].n;
+// de vakken liggen eerst voor de winkel (van links naar rechts); wat daar niet past komt er om en om rechts en links naast
+function bayX(k) {
+  const m = Math.floor(gw() / BAY_W), x0 = (gw() - m * BAY_W) / 2;
+  if (k < m) return x0 + (k + 0.5) * BAY_W;
+  const j = k - m, q = Math.floor(j / 2);
+  return j % 2 ? x0 - (q + 0.5) * BAY_W : x0 + (m + q + 0.5) * BAY_W;
+}
+const parkY = () => gh() + 2.7, streetY = () => gh() + 2.7 + PARK_D;
+const laneY = dir => streetY() + (dir < 0 ? 0.45 : 1.25);      // rechts houden: naar links op de bovenste rijstrook
+const carShare = () => CAR_SHARE[S.expansion] * (1 - 0.1 * S.park.fee);
 const season = d => Math.floor(((d || S.day) - 1) / SEASON_DAYS) % 4;
 // hoe hard een gewoon product in een seizoen loopt (1 = gewoon); echte seizoensproducten hebben hun eigen regel
 const seasonF = (p, se) => (p.sz && p.sz[se === undefined ? season() : se]) || 1;
@@ -43,7 +55,7 @@ const maxProducts = () => EXPANSIONS[S.expansion].maxProd;      // aantal versch
 /* ---------- nieuw spel ---------- */
 function freshToday() {
   return { rev: 0, cogs: 0, waste: 0, salaries: 0, rent: 0, energy: 0, marketing: 0, interest: 0, fines: 0, fees: 0, purchases: 0, invest: 0,
-    customers: 0, served: 0, happy: 0, lost: 0, satSum: 0, satN: 0, sold: {}, soldCat: {}, reasons: {}, miss: {}, cashStart: 0, stolen: 0, extra: 0, caught: 0, escaped: 0 };
+    customers: 0, served: 0, happy: 0, lost: 0, satSum: 0, satN: 0, sold: {}, soldCat: {}, reasons: {}, miss: {}, cashStart: 0, stolen: 0, extra: 0, caught: 0, escaped: 0, cars: 0, parkFull: 0, parkLost: 0, park: 0 };
 }
 function blankState() {
   const s = { v: SAVE_VERSION, day: 1, time: DAY_START, phase: 'prep', speed: 1, paused: false,
@@ -52,7 +64,7 @@ function blankState() {
     staff: [], cands: [], upgrades: {}, contracts: { std: true, spoed: true }, campaigns: [], missionsDone: {},
     stats: { customers: 0, rev: 0, soldCat: {}, bestRev: 0, bestProfit: 0, bestSat: 0, bestCats: 0, orders: 0, restocks: 0, daysNeg: 0, cleaned: 0, caught: 0, streak: 0, bestSatBig: 0 },
     today: freshToday(), history: [], events: [], nextEvents: [], spills: [], log: [], orderUsed: 0,
-    seen: {}, settings: { sound: true }, nextSpill: 1, nextOrder: 1, nextStaff: 1, lastSummary: null };
+    park: { lv: 0, fee: 0 }, seen: {}, settings: { sound: true }, nextSpill: 1, nextOrder: 1, nextStaff: 1, lastSummary: null };
   for (const p of P) { s.prices[p.id] = p.price; s.avgCost[p.id] = p.cost; }
   return s;
 }
@@ -78,7 +90,7 @@ function newGame() {
 }
 function resetRuntime() {
   Object.assign(R, { customers: [], cmap: new Map(), floats: [], parts: [], kq: {}, res: {}, assign: {}, fields: new Map(), qt: {}, reachObj: {}, omap: new Map(),
-    layoutV: (R.layoutV || 0) + 1, nextC: 1, spawnAcc: 0, ownerAcc: 0, powerOut: 0, mgr: 0, tickA: 0, tickB: 0, warnFull: false });
+    layoutV: (R.layoutV || 0) + 1, nextC: 1, cars: [], nextCar: 1, spawnAcc: 0, ownerAcc: 0, powerOut: 0, mgr: 0, tickA: 0, tickB: 0, warnFull: false });
 }
 
 /* ---------- raster ---------- */

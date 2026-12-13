@@ -366,7 +366,26 @@ function sprPreload() {        // zodat de plaatjes klaarstaan voordat ze nodig 
   kassaSprite(1, 2, 0, 0, 0, 1, true); kassaSelfSprite(1, 1, true);
   for (const t in DECO_SPR) for (const se of (t === 'seizoen' ? [0, 1, 2, 3] : [0])) decoSprite(t, se);
   for (let se = 0; se < 4; se++) for (let k = 0; k < 3; k++) treeSprite(k, se);
+  for (let k = 0; k < 2; k++) for (let i = 0; i < CAR_COLS.length; i++) carSprite(k, i);
 }
+
+/* ---------- auto's van bovenaf, neus naar rechts: personenauto (0) en bestelbus (1) ---------- */
+function carSVG(kind, col) {
+  const O = SPR_O;
+  let b = [[17, 2.5], [17, 47.5], [70, 2.5], [70, 47.5]].map(q => `<rect x="${q[0]}" y="${q[1]}" width="15" height="6" rx="2.5" fill="#23252d"/>`).join('');
+  b += `<rect x="${kind ? 78 : 65}" y="3.2" width="5" height="4" rx="1.3" fill="${col}"${O}/><rect x="${kind ? 78 : 65}" y="48.8" width="5" height="4" rx="1.3" fill="${col}"${O}/>`;
+  b += `<rect x="4" y="6" width="96" height="44" rx="${kind ? 7 : 13}" fill="${col}"${O}/>`;
+  if (kind) {
+    b += `<rect x="9" y="10" width="64" height="36" rx="4" fill="#fff" opacity=".17"/><path d="M25 10v36M41 10v36M57 10v36" stroke="#000" stroke-width="1" opacity=".1"/>`;
+    b += `<rect x="76" y="10.5" width="13" height="35" rx="4.5" fill="#2c3b57"/><path d="M79 13l7 1.5v7l-7-1z" fill="#fff" opacity=".22"/>`;
+  } else {
+    b += `<rect x="20" y="10.5" width="55" height="35" rx="9.5" fill="#2c3b57"/><rect x="31" y="12.6" width="31" height="30.8" rx="5" fill="${col}"/><rect x="31" y="12.6" width="31" height="30.8" rx="5" fill="#fff" opacity=".17"/>`;
+    b += `<path d="M65 14.5l7 2.5v6l-7-1.5z" fill="#fff" opacity=".24"/><path d="M80 13Q86 28 80 43" fill="none" stroke="#000" stroke-width="1.2" opacity=".13"/>`;
+  }
+  b += `<rect x="95" y="11" width="4.6" height="8" rx="2" fill="#fff3b0"/><rect x="95" y="37" width="4.6" height="8" rx="2" fill="#fff3b0"/><rect x="4.4" y="11" width="3.6" height="8" rx="1.6" fill="#e23b3b"/><rect x="4.4" y="37" width="3.6" height="8" rx="1.6" fill="#e23b3b"/>`;
+  return svgWrap(208, 112, '0 0 104 56', b);
+}
+function carSprite(kind, col) { return sprGet('car|' + kind + col, 208, 112, () => carSVG(kind, CAR_COLS[col])); }
 
 /* ---------- bomen buiten: 3 soorten (loofboom, berk, spar) × 4 seizoenen ---------- */
 const TREE_BASE = 119.5 / 128;      // hoogte van de voet van de stam in het plaatje
